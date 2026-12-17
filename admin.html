@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Administration · Étude de fonctions</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f4f6fb;color:#1e293b}
+header{background:#4f46e5;color:#fff;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+header h1{font-size:18px;margin:0;font-weight:600}
+main{max-width:1100px;margin:0 auto;padding:16px}
+.card{background:#fff;border-radius:14px;box-shadow:0 2px 10px rgba(15,23,42,.06);padding:18px}
+#login{max-width:380px;margin:40px auto}
+label{display:block;font-size:13px;color:#475569;margin:12px 0 4px}
+input,select{width:100%;padding:11px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:15px;background:#fff}
+button{border:0;border-radius:10px;padding:10px 14px;font-size:14px;font-weight:600;cursor:pointer}
+.primary{background:#4f46e5;color:#fff;width:100%;margin-top:16px;padding:12px}
+.ghost{background:rgba(255,255,255,.18);color:#fff}
+.err{color:#b91c1c;font-size:13px;min-height:18px;margin:10px 0 0}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.bar input{flex:1 1 220px}
+.bar select{flex:0 0 170px}
+.btn{background:#eef2ff;color:#3730a3}
+.btn.green{background:#dcfce7;color:#166534}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.stat{background:#fff;border-radius:12px;padding:10px 14px;box-shadow:0 2px 8px rgba(15,23,42,.05);font-size:13px;color:#475569}
+.stat b{display:block;font-size:20px;color:#1e293b}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;background:#fff}
+th,td{padding:10px 8px;border-bottom:1px solid #e2e8f0;text-align:left;white-space:nowrap}
+th{background:#f8fafc;font-size:12px;color:#64748b;text-transform:uppercase;letter-spacing:.03em}
+tr.blk td{background:#fef2f2;color:#991b1b}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;background:#eef2ff;color:#3730a3}
+.tag.prof{background:#fef3c7;color:#92400e}
+.tag.ko{background:#fee2e2;color:#991b1b}
+.act button{padding:6px 9px;font-size:12px;margin-right:4px}
+.b-block{background:#fee2e2;color:#991b1b}
+.b-unblock{background:#dcfce7;color:#166534}
+.b-del{background:#f1f5f9;color:#334155}
+a.tel{color:#4f46e5;text-decoration:none}
+.empty{text-align:center;color:#64748b;padding:30px}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>Administration · Étude de fonctions</h1>
+  <button id="logout" class="ghost hidden">Déconnexion</button>
+</header>
+<main>
+  <section id="login" class="card">
+    <h2 style="margin:0 0 4px;font-size:18px">Connexion administrateur</h2>
+    <form id="lf">
+      <label for="em">E-mail</label>
+      <input id="em" type="email" autocomplete="username" required>
+      <label for="pw">Mot de passe</label>
+      <input id="pw" type="password" autocomplete="current-password" required>
+      <button class="primary" type="submit" id="lb">Se connecter</button>
+      <p id="lerr" class="err" role="alert"></p>
+    </form>
+  </section>
+
+  <section id="panel" class="hidden">
+    <div class="stats">
+      <div class="stat"><b id="s-tot">0</b>Élèves inscrits</div>
+      <div class="stat"><b id="s-mois">0</b>Ce mois-ci</div>
+      <div class="stat"><b id="s-blk">0</b>Bloqués</div>
+    </div>
+    <div class="bar">
+      <input id="q" type="search" placeholder="Rechercher : nom, prénom, téléphone, classe…">
+      <select id="fc"><option value="">Toutes les classes</option></select>
+      <button class="btn" id="refresh">Actualiser</button>
+      <button class="btn green" id="xls">Exporter en Excel</button>
+    </div>
+    <div class="card" style="padding:0">
+      <div class="wrap">
+        <table>
+          <thead><tr><th>Nom</th><th>Prénom</th><th>Téléphone</th><th>Classe</th><th>Code</th><th>Date</th><th>Statut</th><th>Actions</th></tr></thead>
+          <tbody id="tb"><tr><td colspan="8" class="empty">Chargement…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+    <p id="perr" class="err" role="alert"></p>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+(function(){
+var FB_API_KEY = "AIzaSyCRs_4P8aTFr_BjnOZkPAcINbPpJiV8lUg";
+var FB_PROJECT = "etude-de-fonction";
+var FS = "https://firestore.googleapis.com/v1/projects/" + FB_PROJECT + "/databases/(default)/documents/";
+var $ = function(id){ return document.getElementById(id); };
+var rows = [], blocked = {};
+
+function esc(t){ return String(t == null ? "" : t).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; }); }
+function sess(){ try { return JSON.parse(sessionStorage.getItem("adm") || "null"); } catch(e){ return null; } }
+
+async function token(){
+  var s = sess(); if (!s) return null;
+  if (Date.now() < s.exp - 60000) return s.id;
+  var r = await fetch("https://securetoken.googleapis.com/v1/token?key=" + FB_API_KEY, {
+    method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"},
+    body:"grant_type=refresh_token&refresh_token=" + encodeURIComponent(s.rt)});
+  if (!r.ok) { logout(); return null; }
+  var j = await r.json();
+  s.id = j.id_token; s.rt = j.refresh_token; s.exp = Date.now() + (+j.expires_in) * 1000;
+  sessionStorage.setItem("adm", JSON.stringify(s));
+  return s.id;
+}
+async function api(path, opt){
+  var t = await token(); if (!t) throw new Error("Session expirée. Reconnectez-vous.");
+  opt = opt || {}; opt.headers = Object.assign({"Authorization":"Bearer " + t, "Content-Type":"application/json"}, opt.headers || {});
+  var r = await fetch(FS + path, opt);
+  if (r.status === 403) throw new Error("Accès refusé : ce compte n'est pas administrateur.");
+  if (!r.ok && r.status !== 404) throw new Error("Erreur " + r.status);
+  return r.status === 204 || r.status === 404 ? null : r.json();
+}
+function val(f){ if (!f) return ""; return f.stringValue != null ? f.stringValue : (f.timestampValue || ""); }
+
+async function load(){
+  $("perr").textContent = "";
+  $("tb").innerHTML = '<tr><td colspan="8" class="empty">Chargement…</td></tr>';
+  try {
+    rows = []; blocked = {};
+    var page = "";
+    do {
+      var j = await api("eleves?pageSize=300" + (page ? "&pageToken=" + encodeURIComponent(page) : ""));
+      (j && j.documents || []).forEach(function(d){
+        var f = d.fields || {};
+        rows.push({ id: d.name.split("/").pop(), nom: val(f.nom), prenom: val(f.prenom), tel: val(f.tel), classe: val(f.classe),
+                    code: val(f.code), type: val(f.type), mois: val(f.mois), date: val(f.date) });
+      });
+      page = j && j.nextPageToken;
+    } while (page);
+    var b = await api("bloques?pageSize=1000");
+    (b && b.documents || []).forEach(function(d){ blocked[d.name.split("/").pop()] = true; });
+    rows.sort(function(a, b){ return (b.date || "").localeCompare(a.date || ""); });
+    fillClasses(); render();
+  } catch(e) {
+    $("tb").innerHTML = ""; $("perr").textContent = e.message;
+  }
+}
+function fillClasses(){
+  var cur = $("fc").value, set = {};
+  rows.forEach(function(r){ if (r.classe) set[r.classe.toUpperCase()] = r.classe; });
+  $("fc").innerHTML = '<option value="">Toutes les classes</option>' +
+    Object.keys(set).sort().map(function(k){ return '<option value="' + esc(k) + '">' + esc(set[k]) + '</option>'; }).join("");
+  $("fc").value = cur;
+}
+function visible(){
+  var q = $("q").value.trim().toLowerCase(), c = $("fc").value;
+  return rows.filter(function(r){
+    if (c && r.classe.toUpperCase() !== c) return false;
+    if (!q) return true;
+    return (r.nom + " " + r.prenom + " " + r.tel + " " + r.classe).toLowerCase().indexOf(q) >= 0;
+  });
+}
+function fmtDate(d){ if (!d) return ""; var x = new Date(d); return isNaN(x) ? d : x.toLocaleDateString("fr-FR") + " " + x.toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"}); }
+function render(){
+  var ym = new Date().toISOString().slice(0, 7);
+  $("s-tot").textContent = rows.length;
+  $("s-mois").textContent = rows.filter(function(r){ return (r.date || "").slice(0, 7) === ym; }).length;
+  $("s-blk").textContent = rows.filter(function(r){ return blocked[r.id]; }).length;
+  var v = visible();
+  if (!v.length) { $("tb").innerHTML = '<tr><td colspan="8" class="empty">Aucun élève trouvé.</td></tr>'; return; }
+  $("tb").innerHTML = v.map(function(r){
+    var bl = !!blocked[r.id];
+    return '<tr class="' + (bl ? "blk" : "") + '">' +
+      '<td>' + esc(r.nom) + '</td><td>' + esc(r.prenom) + '</td>' +
+      '<td><a class="tel" href="tel:' + esc(r.tel) + '">' + esc(r.tel) + '</a></td>' +
+      '<td>' + esc(r.classe) + '</td>' +
+      '<td><span class="tag ' + (r.type === "professeur" ? "prof" : "") + '">' + esc(r.code) + (r.type === "professeur" ? " · prof" : "") + '</span></td>' +
+      '<td>' + esc(fmtDate(r.date)) + '</td>' +
+      '<td>' + (bl ? '<span class="tag ko">Bloqué</span>' : '<span class="tag">Actif</span>') + '</td>' +
+      '<td class="act">' + (bl ? '<button class="b-unblock" data-a="unblock" data-id="' + esc(r.id) + '">Débloquer</button>'
+                               : '<button class="b-block" data-a="block" data-id="' + esc(r.id) + '">Bloquer</button>') +
+      '<button class="b-del" data-a="del" data-id="' + esc(r.id) + '">Supprimer</button></td></tr>';
+  }).join("");
+}
+$("tb").addEventListener("click", async function(e){
+  var b = e.target.closest("button[data-a]"); if (!b) return;
+  var id = b.dataset.id, a = b.dataset.a, r = rows.find(function(x){ return x.id === id; });
+  var who = r ? (r.prenom + " " + r.nom) : id;
+  try {
+    if (a === "block") {
+      if (!confirm("Bloquer " + who + " ? L'application se fermera sur son téléphone.")) return;
+      await api("bloques?documentId=" + encodeURIComponent(id), {method:"POST", body: JSON.stringify({fields:{date:{timestampValue:new Date().toISOString()}}})});
+      blocked[id] = true;
+    } else if (a === "unblock") {
+      await api("bloques/" + encodeURIComponent(id), {method:"DELETE"});
+      delete blocked[id];
+    } else if (a === "del") {
+      if (!confirm("Supprimer le compte de " + who + " ? Cette action est définitive.")) return;
+      await api("eleves/" + encodeURIComponent(id), {method:"DELETE"});
+      rows = rows.filter(function(x){ return x.id !== id; });
+    }
+    render();
+  } catch(err) { $("perr").textContent = err.message; }
+});
+$("q").addEventListener("input", render);
+$("fc").addEventListener("change", render);
+$("refresh").addEventListener("click", load);
+$("xls").addEventListener("click", function(){
+  var v = visible();
+  var data = v.map(function(r){ return {"Nom": r.nom, "Prénom": r.prenom, "Téléphone": r.tel, "Classe": r.classe,
+    "Code": r.code, "Type": r.type === "professeur" ? "Professeur" : "Mois", "Date d'inscription": fmtDate(r.date),
+    "Statut": blocked[r.id] ? "Bloqué" : "Actif"}; });
+  if (window.XLSX) {
+    var ws = XLSX.utils.json_to_sheet(data), wb = XLSX.utils.book_new();
+    ws["!cols"] = [{wch:16},{wch:16},{wch:14},{wch:14},{wch:9},{wch:11},{wch:18},{wch:9}];
+    XLSX.utils.book_append_sheet(wb, ws, "Élèves");
+    XLSX.writeFile(wb, "eleves_etude_fonctions_" + new Date().toISOString().slice(0, 10) + ".xlsx");
+  } else {
+    var head = Object.keys(data[0] || {"Nom":""});
+    var csv = "\ufeff" + [head.join(";")].concat(data.map(function(o){ return head.map(function(h){ return '"' + String(o[h]).replace(/"/g, '""') + '"'; }).join(";"); })).join("\r\n");
+    var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], {type:"text/csv"}));
+    a.download = "eleves_etude_fonctions.csv"; a.click();
+  }
+});
+
+function showPanel(on){
+  $("login").classList.toggle("hidden", on); $("panel").classList.toggle("hidden", !on); $("logout").classList.toggle("hidden", !on);
+  if (on) load();
+}
+function logout(){ sessionStorage.removeItem("adm"); showPanel(false); }
+$("logout").addEventListener("click", logout);
+$("lf").addEventListener("submit", async function(e){
+  e.preventDefault(); $("lerr").textContent = ""; $("lb").disabled = true;
+  try {
+    var r = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + FB_API_KEY, {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({email: $("em").value.trim(), password: $("pw").value, returnSecureToken: true})});
+    var j = await r.json();
+    if (!r.ok) throw new Error(/INVALID|NOT_FOUND|PASSWORD/.test(j.error && j.error.message || "") ? "E-mail ou mot de passe incorrect." : "Connexion impossible. Réessayez.");
+    sessionStorage.setItem("adm", JSON.stringify({id: j.idToken, rt: j.refreshToken, exp: Date.now() + (+j.expiresIn) * 1000}));
+    $("pw").value = ""; showPanel(true);
+  } catch(err) { $("lerr").textContent = err.message; }
+  $("lb").disabled = false;
+});
+if (FB_PROJECT.indexOf("__") === 0) $("lerr").textContent = "Configuration Firebase manquante.";
+showPanel(!!sess());
+})();
+</script>
+</body>
+</html>
