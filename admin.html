@@ -47,7 +47,10 @@ a.tel{color:#4f46e5;text-decoration:none}
 <body>
 <header>
   <h1>Administration · Étude de fonctions</h1>
-  <button id="logout" class="ghost hidden">Déconnexion</button>
+  <div style="display:flex;gap:8px">
+    <a href="./" class="ghost" style="text-decoration:none;border-radius:10px;padding:10px 14px;font-size:14px;font-weight:600">📘 Application</a>
+    <button id="logout" class="ghost hidden">Déconnexion</button>
+  </div>
 </header>
 <main>
   <section id="login" class="card">
@@ -236,6 +239,7 @@ $("lf").addEventListener("submit", async function(e){
     var j = await r.json();
     if (!r.ok) throw new Error(/INVALID|NOT_FOUND|PASSWORD/.test(j.error && j.error.message || "") ? "E-mail ou mot de passe incorrect." : "Connexion impossible. Réessayez.");
     sessionStorage.setItem("adm", JSON.stringify({id: j.idToken, rt: j.refreshToken, exp: Date.now() + (+j.expiresIn) * 1000}));
+    try { localStorage.setItem("etude_acces", JSON.stringify({name:"Professeur", ym:new Date().toISOString().slice(0,7), perm:true, prof:true})); localStorage.removeItem("etude_bloque"); } catch(_) {}
     $("pw").value = ""; showPanel(true);
   } catch(err) { $("lerr").textContent = err.message; }
   $("lb").disabled = false;
