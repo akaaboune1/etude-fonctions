@@ -3175,7 +3175,34 @@ function runQR(F) {
   $(&quot;s3&quot;).innerHTML = qrS3(st, $(&quot;x0&quot;).value);
   drawGraph(st);
 }
-function run() {
+function rcApplyS1() {
+  let d = null;
+  try { if (window.parent !== window &amp;&amp; typeof window.parent.RC_S1 === &quot;function&quot;) d = window.parent.RC_S1($(&quot;fn&quot;).value, $(&quot;iv&quot;).value); } catch (e) { d = null; }
+  if (!d) return;
+  const s1 = $(&quot;s1&quot;), bad = !s1.innerHTML.trim() || /class=&quot;err&quot;/.test(s1.innerHTML);
+  if (d.err) { if (bad) s1.innerHTML = `&lt;p class=&quot;err&quot;&gt;${d.err}&lt;/p&gt;`; return; }
+  const disp = t =&gt; `&lt;div class=&quot;step&quot;&gt;${M(t, true)}&lt;/div&gt;`;
+  const I = M(&quot;I = &quot; + d.IT);
+  const why = &quot;car elle est composée de fonctions usuelles continues sur ℝ&quot;;
+  let c;
+  if (d.cont === &quot;poly&quot;) c = d.isR ? &quot;f est continue sur ℝ, car f est une fonction polynomiale.&quot; : `f est continue sur ℝ et surtout sur ${I}, car f est une fonction polynomiale.`;
+  else if (d.cont === &quot;R&quot;) c = d.isR ? `f est continue sur ℝ, ${why}.` : `f est continue sur ℝ et surtout sur ${I}, ${why}.`;
+  else if (d.cont === &quot;cond&quot;) c = `f est continue sur ${I}, car ${M(d.conds.join(&quot; \\text{ et } &quot;))} pour tout ${M(&quot;x \\in I&quot;)}.`;
+  else c = `f est continue sur son domaine de définition et ${M(&quot;I = &quot; + d.IT + &quot; \\subset D_f&quot;)}.`;
+  let h = `&lt;p&gt;${M(&quot;f(x) = &quot; + d.fT)}&lt;/p&gt;`;
+  h += `&lt;p&gt;– ${c}&lt;/p&gt;`;
+  h += `&lt;p&gt;– f est strictement ${d.inc ? &quot;croissante&quot; : &quot;décroissante&quot;} sur I.&lt;/p&gt;`;
+  h += `&lt;p&gt;Alors f admet une fonction réciproque ${M(&quot;f^{-1}&quot;)} définie sur :&lt;/p&gt;`;
+  h += disp(&quot;J = f(I) = &quot; + d.JS);
+  const ln = e =&gt; (e.kind === &quot;val&quot; ? &quot;f(&quot; + e.argT + &quot;)&quot; : &quot;\\lim_{&quot; + e.labT + &quot;} f(x)&quot;) + &quot; &amp;= &quot; + e.valT;
+  h += `&lt;p&gt;Calculons :&lt;/p&gt;` + disp(&quot;\\begin{aligned}&quot; + ln(d.ends[0]) + &quot; \\\\ &quot; + ln(d.ends[1]) + &quot;\\end{aligned}&quot;);
+  h += `&lt;p&gt;Donc :&lt;/p&gt;` + disp(&quot;\\boxed{J = f(I) = &quot; + d.JT + &quot;}&quot;);
+  s1.innerHTML = h;
+  const s2 = $(&quot;s2&quot;);
+  if (!s2.innerHTML.trim() || /class=&quot;err&quot;/.test(s2.innerHTML)) s2.innerHTML = &quot;&lt;p&gt;Pour cette fonction, l&#x27;expression explicite de f⁻¹(x) n&#x27;est pas calculée : on retient seulement que f⁻¹ existe et qu&#x27;elle est définie sur J = f(I).&lt;/p&gt;&quot;;
+}
+function run() { run0(); rcApplyS1(); }
+function run0() {
   [&quot;s1&quot;, &quot;s2&quot;, &quot;s3&quot;].forEach(id =&gt; $(id).innerHTML = &quot;&quot;);
   try {
     if ($(&quot;mode&quot;).value === &quot;gen&quot;) { runGen(); return; }
@@ -6949,13 +6976,26 @@ document.getElementById("prof-out").addEventListener("click",function(e){e.preve
     Dom.forEach(I => { const bs = [I.a, ...zX.filter(z => z > I.a && z < I.b), I.b];
       for (let k = 0; k < bs.length - 1; k++){ if (signOn(f, bs[k], bs[k + 1]) === 0) zTxt.push(`<p>${T("\\left]" + bTex(bs[k]) + " ; " + bTex(bs[k + 1]) + "\\right[")} : ${T("(\\mathcal{C}_f)")} est confondue avec l'axe des abscisses</p>`); } });
     const yInt = inDom(0) ? f(0) : null;
+    const axesG = (() => {
+      const L = "ABCDEFGH"; let li = 0;
+      const names = zX.map(r => Math.abs(r) < 1e-12 ? "O" : L[li++]);
+      const nb = ["un point", "deux points", "trois points", "quatre points"][zX.length - 1] || zX.length + " points";
+      const ptsT = zX.map((r, k) => T(names[k] + "(" + tx(r) + " ; 0)"));
+      const chain = ["f(x) = 0", nodeTex(tree, 0) + " = 0", ...(tree.t === "sqrt" ? [nodeTex(tree.a, 0) + " = 0"] : []), zX.length ? zX.map(r => "x = " + tx(r)).join(" \\text{ ou } ") : "\\text{pas de solution dans } D_f"];
+      let h = `<p class="axhd"><b>– Avec l'axe (Ox) :</b></p><p>Pour déterminer les points d'intersection de la courbe ${T("(\\mathcal{C}_f)")} et l'axe des abscisses, on résout l'équation ${T("f(x) = 0")} avec ${T("x \\in D_f")} :</p>
+        <div class="formula chain">${T("\\begin{aligned} " + chain[0] + " &\\iff " + chain.slice(1).join(" \\\\ &\\iff ") + " \\end{aligned}", true)}</div>`;
+      h += zX.length
+        ? `<p><b>Alors</b> ${T("(\\mathcal{C}_f)")} coupe l'axe des abscisses en ${nb} ${ptsT.length > 1 ? ptsT.slice(0, -1).join(", ") + " et " + ptsT[ptsT.length - 1] : ptsT[0]}.</p>`
+        : `<p><b>Alors</b> ${T("(\\mathcal{C}_f)")} ne coupe pas l'axe des abscisses.</p>`;
+      h += zTxt.join("");
+      h += `<p class="axhd"><b>– Avec l'axe (Oy) :</b></p>`;
+      if (yInt === null) h += `<p>Pour l'axe des ordonnées : ${T("0 \\notin D_f")}, <b>alors</b> ${T("(\\mathcal{C}_f)")} ne coupe pas l'axe des ordonnées.</p>`;
+      else { const y0 = tl(fa(yInt)), nmY = Math.abs(yInt) < 1e-12 ? "O" : L[li];
+        h += `<p>Pour déterminer le point d'intersection de ${T("(\\mathcal{C}_f)")} et l'axe des ordonnées, on calcule ${T("f(0) = " + y0)}.</p><p><b>Alors</b> ${T("(\\mathcal{C}_f)")} coupe l'axe des ordonnées au point ${T(nmY + "(0 ; " + y0 + ")")}.</p>`; }
+      return h;
+    })();
     html += `<section class="card-x"><h2>${nextKey()} Intersections de la courbe avec les axes</h2>
-      <p><b>Avec l'axe des abscisses :</b></p><div class="ipts">${zX.length ? zX.map(z => `<span>${T("(" + tl(fa(z)) + " ; 0)")}</span>`).join("") : "<span>aucun point</span>"}</div>${zTxt.join("")}
-      <p><b>Avec l'axe des ordonnées :</b></p><div class="ipts">${yInt === null ? `<span>aucun point, car ${T("0 \\notin D_f")}</span>` : `<span>${T("(0 ; " + tl(fa(yInt)) + ")")}</span>`}</div>
-      ${more(`<p><b>Axe des ordonnées</b> : on calcule ${T("f(0)")}, si ${T("0 \\in D_f")}. ${yInt === null ? "" : "On remplace x par 0 dans l'expression de f : " + T("f(0) = " + tl(fa(yInt))) + ", donc le point " + T("(0 ; " + tl(fa(yInt)) + ")") + "."}</p>
-        <p><b>Axe des abscisses</b> : on résout ${T("f(x) = 0")} avec ${T("x \\in D_f")}.</p>
-        <p>${zX.length ? "Solutions : " + zX.map(z => T("x = " + tx(z))).join(" ; ") + "." : "Pas de solution : " + T("f") + " ne coupe pas l'axe des abscisses."}</p>
-      `)}
+      ${axesG}
     </section>`;
 
     /* ---------- dérivabilité en x0 ---------- */
@@ -7103,6 +7143,103 @@ document.getElementById("prof-out").addEventListener("click",function(e){e.preve
     wireX0(PLOT, parseConst, (x, sd) => derivAtG(x, sd), x => inDom(x), (x) => diffQuotHtml(tree, x));
     fitTables(); drawArrows(); setTimeout(drawArrows, 900);
   }
+  /* ---------- aide réciproque : étape 1 (continuité, monotonie, J = f(I)) ---------- */
+  window.RC_S1 = function(src, ivText){
+    const svT = toks, svP = pos, svA = absDepth;
+    const parseStr = str => { toks = tokenize(str); pos = 0; absDepth = 0; if (!toks.length) return null; const t = mergeX(parseExpr()); if (pos < toks.length) return null; return t; };
+    try {
+      const tree = parseStr(String(src || "").split("=").pop());
+      if (!tree || !dependsX(tree)) return null;
+      let iv = String(ivText || "").replace(/−/g, "-").replace(/\s+/g, "").replace(/inf(ini)?/gi, "∞");
+      if (!iv) return null;
+      let lo, hi, loC, hiC, loT, hiT;
+      if (/^(ℝ|R|IR)$/i.test(iv) || /^\]-∞;\+?∞\[$/.test(iv)) { lo = -Infinity; hi = Infinity; loC = hiC = false; loT = "-\\infty"; hiT = "+\\infty"; }
+      else {
+        const m = iv.match(/^([\[\]])(.+?);(.+?)([\[\]])$/); if (!m) return null;
+        const bnd = (str, side) => {
+          if (/^[+]?∞$/.test(str)) return {v: Infinity, t: "+\\infty"};
+          if (/^-∞$/.test(str)) return {v: -Infinity, t: "-\\infty"};
+          const nd = parseStr(str.replace(",", ".")); if (!nd || dependsX(nd)) return null;
+          const v = ev(nd, 0); if (!Number.isFinite(v)) return null;
+          return {v, t: nodeTex(nd, 0)};
+        };
+        const A = bnd(m[2]), B = bnd(m[3]); if (!A || !B || !(A.v < B.v)) return null;
+        lo = A.v; hi = B.v; loT = A.t; hiT = B.t;
+        loC = m[1] === "[" && Number.isFinite(lo); hiC = m[4] === "]" && Number.isFinite(hi);
+      }
+      const IT = (lo === -Infinity && hi === Infinity) ? "\\mathbb{R}" : (loC ? "\\left[" : "\\left]") + loT + " ; " + hiT + (hiC ? "\\right]" : "\\right[");
+      const f = x => ev(tree, x), D1 = Dv(tree), fp = x => ev(D1, x);
+      /* type de continuité */
+      let poly = false, dom = false; const conds = [];
+      try { if (!hasTrans(tree)) { const r = toRat(tree); if (deg(trim(r.d)) === 0) poly = true; else dom = true; } } catch (e) {}
+      (function walk(nd){
+        if (!nd || typeof nd !== "object") return;
+        if (nd.t === "div" && dependsX(nd.b)) dom = true;
+        if (nd.t === "pow" && dependsX(nd.a)) { try { if (powN(nd) < 0) dom = true; } catch (e) { dom = true; } }
+        if (nd.t === "sqrt" && dependsX(nd.a)) conds.push(nodeTex(nd.a, 0) + " \\geq 0");
+        if (nd.t === "root" && dependsX(nd.a) && nd.n % 2 === 0) conds.push(nodeTex(nd.a, 0) + " \\geq 0");
+        if (nd.t === "ln" && dependsX(nd.a)) conds.push(nodeTex(nd.a, 0) + " > 0");
+        walk(nd.a); walk(nd.b); walk(nd.e);
+      })(tree);
+      const cU = Array.from(new Set(conds));
+      const cont = poly ? "poly" : dom ? "dom" : cU.length ? "cond" : "R";
+      /* échantillonnage de I */
+      const S = [];
+      for (let k = 1; k < 800; k++) {
+        const t = k / 800; let x;
+        if (lo === -Infinity && hi === Infinity) x = Math.tan(Math.PI * (t - 0.5)) * 3;
+        else if (hi === Infinity) x = lo + 3 * t / (1 - t);
+        else if (lo === -Infinity) x = hi - 3 * (1 - t) / t;
+        else x = lo + (hi - lo) * t;
+        if (Math.abs(x) <= 600) S.push(x);
+      }
+      if (Number.isFinite(lo)) for (let k = 1; k <= 8; k++) S.push(lo + Math.pow(10, -k) * (1 + Math.abs(lo)));
+      if (Number.isFinite(hi)) for (let k = 1; k <= 8; k++) S.push(hi - Math.pow(10, -k) * (1 + Math.abs(hi)));
+      for (const x of S) if (Number.isNaN(f(x))) return {err: "I n'est pas inclus dans le domaine de définition de f : choisissez un intervalle I ⊂ D<sub>f</sub>."};
+      if (loC && !Number.isFinite(f(lo))) return {err: "f n'est pas définie en " + loT.replace(/\\/g, "") + " : ouvrez l'intervalle I de ce côté."};
+      if (hiC && !Number.isFinite(f(hi))) return {err: "f n'est pas définie en " + hiT.replace(/\\/g, "") + " : ouvrez l'intervalle I de ce côté."};
+      let np = 0, nn = 0;
+      for (const x of S) { const d = fp(x); if (!Number.isFinite(d)) continue; if (d > 1e-10) np++; else if (d < -1e-10) nn++; }
+      if (np && nn) return {err: "f n'est pas strictement monotone sur I (f'(x) change de signe sur I) : choisissez un intervalle où f est strictement croissante ou strictement décroissante."};
+      if (!np && !nn) return {err: "f est constante sur I : elle n'admet pas de fonction réciproque."};
+      const inc = np > 0;
+      /* valeurs aux bornes */
+      const vTex = v => {
+        if (!Number.isFinite(v)) return v > 0 ? "+\\infty" : "-\\infty";
+        let t = snapTex(v);
+        if (/approx/.test(t)) {
+          let h0 = 1, h1 = 0, k0 = 0, k1 = 1, b = v;
+          for (let it = 0; it < 20; it++) {
+            const a = Math.floor(b); [h0, h1] = [a * h0 + h1, h0]; [k0, k1] = [a * k0 + k1, k0];
+            if (Math.abs(v - h0 / k0) < 1e-9 * Math.max(1, Math.abs(v)) && k0 <= 5000) { t = (h0 < 0 ? "-" : "") + "\\dfrac{" + Math.abs(h0) + "}{" + k0 + "}"; break; }
+            if (b - a < 1e-12) break; b = 1 / (b - a);
+          }
+        }
+        return t;
+      };
+      const end = (a, closed, aT, dir) => {
+        if (Number.isFinite(a)) {
+          const y = f(a);
+          if (Number.isFinite(y)) return {kind: "val", argT: aT, valT: vTex(y), v: y, closed};
+          const L = limNum(f, a, dir); const valT = L.inf !== undefined ? (L.inf > 0 ? "+\\infty" : "-\\infty") : L.v !== undefined ? vTex(L.v) : null;
+          if (valT === null) return null;
+          return {kind: "lim", labT: "x \\to " + aT + "^{" + (dir > 0 ? "+" : "-") + "}", valT, v: L.inf !== undefined ? L.inf * Infinity : L.v, closed: false};
+        }
+        const L = limNum(f, a, 0); const valT = L.inf !== undefined ? (L.inf > 0 ? "+\\infty" : "-\\infty") : L.v !== undefined ? vTex(L.v) : null;
+        if (valT === null) return null;
+        return {kind: "lim", labT: "x \\to " + (a > 0 ? "+\\infty" : "-\\infty"), valT, v: L.inf !== undefined ? L.inf * Infinity : L.v, closed: false};
+      };
+      const eL = end(lo, loC, loT, 1), eR = end(hi, hiC, hiT, -1);
+      if (!eL || !eR) return null;
+      const P = inc ? [eL, eR] : [eR, eL];
+      const JT = (P[0].closed && Number.isFinite(P[0].v) ? "\\left[" : "\\left]") + P[0].valT + " ; " + P[1].valT + (P[1].closed && Number.isFinite(P[1].v) ? "\\right]" : "\\right[");
+      const JF = (P[0].v === -Infinity && P[1].v === Infinity) ? "\\mathbb{R}" : JT;
+      const sym = e => e.kind === "val" ? "f(" + e.argT + ")" : "\\lim_{" + e.labT + "} f(x)";
+      const JS = (P[0].closed && Number.isFinite(P[0].v) ? "\\left[" : "\\left]") + sym(P[0]) + " ; " + sym(P[1]) + (P[1].closed && Number.isFinite(P[1].v) ? "\\right]" : "\\right[");
+      return {fT: nodeTex(tree, 0), IT, isR: lo === -Infinity && hi === Infinity, cont, conds: cU, inc, ends: [eL, eR], JT: JF, JS};
+    } catch (e) { return null; }
+    finally { toks = svT; pos = svP; absDepth = svA; }
+  };
   function study(src){
     let secNo = 0; const nextKey = () => KEYCAP[++secNo];
     let s = src.split("=").pop();
@@ -8015,16 +8152,42 @@ document.getElementById("prof-out").addEventListener("click",function(e){e.preve
     })();
     const zX = isZero(N) ? [] : realRoots(N).filter(x0 => !isOut(x0));
     const yInt = isOut(0) ? null : f(0);
+    const axesTxt = (() => {
+      const Np = deg(D) === 0 ? pscale(N, 1 / D[0]) : N;
+      // factorisation de N par ses racines réelles
+      let P = trim(Np.slice()); const fac = [];
+      realRoots(Np).forEach(r => { let m = 0; while (deg(P) >= 1 && Math.abs(peval(P, r)) < 1e-7 * (1 + Math.abs(P[deg(P)]))){ P = trim(pdivmod(P, [-r, 1]).q); m++; } if (m) fac.push({r, m}); });
+      const linT = r => { if (Math.abs(r) < 1e-12) return "x"; const t = tx(Math.abs(r)); if (/[+-]/.test(t.slice(1))) return "\\left(x - \\left(" + tx(r) + "\\right)\\right)"; return "\\left(x " + (r > 0 ? "- " : "+ ") + t + "\\right)"; };
+      fac.sort((p, q) => (Math.abs(p.r) < 1e-12 ? -1 : 0) - (Math.abs(q.r) < 1e-12 ? -1 : 0));
+      let facT = fac.map(o => linT(o.r) + (o.m > 1 ? "^{" + o.m + "}" : "")).join("");
+      if (deg(P) === 0){ const lc = P[0]; facT = (Math.abs(lc - 1) < 1e-12 ? "" : Math.abs(lc + 1) < 1e-12 ? "-" : tx(lc)) + facT; }
+      else facT = (fac.length ? "\\left(" + tp(P) + "\\right)" : tp(P)) + facT;
+      if (fac.length === 1 && fac[0].m === 1 && deg(P) === 0) facT = facT.replace(/^\\left\((.*)\\right\)$/, "$1");
+      const eq0 = tp(Np) + " = 0";
+      const chain = ["f(x) = 0", eq0];
+      if (facT.replace(/\\left|\\right|[()\s]/g, "") !== tp(Np).replace(/\s/g, "") && fac.length) chain.push(facT + " = 0");
+      const sols = fac.map(o => o.r).filter(r => !isOut(r)).sort((u, v) => u - v);
+      const excluded = fac.map(o => o.r).filter(r => isOut(r));
+      chain.push(sols.length ? sols.map(r => "x = " + tx(r)).join(" \\text{ ou } ") : "\\text{pas de solution}");
+      const names = []; let li = 0; const L = "ABCDEFGH";
+      sols.forEach(r => { names.push(Math.abs(r) < 1e-12 ? "O" : L[li++]); });
+      const nb = ["un point", "deux points", "trois points", "quatre points"][sols.length - 1] || sols.length + " points";
+      const ptsT = sols.map((r, k) => T(names[k] + "(" + tx(r) + " ; 0)"));
+      let h = `<p class="axhd"><b>– Avec l'axe (Ox) :</b></p><p>Pour déterminer les points d'intersection de la courbe ${T("(\\mathcal{C}_f)")} et l'axe des abscisses, on résout l'équation ${T("f(x) = 0")}${deg(D) > 0 ? " avec " + T("x \\in D_f") : ""} :</p>
+        <div class="formula chain">${T("\\begin{aligned} " + chain[0] + " &\\iff " + chain.slice(1).join(" \\\\ &\\iff ") + " \\end{aligned}", true)}</div>`;
+      if (excluded.length) h += `<p>${excluded.map(r => T("x = " + tx(r))).join(" et ")} n'${excluded.length > 1 ? "appartiennent" : "appartient"} pas à ${T("D_f")} : ${excluded.length > 1 ? "elles sont rejetées" : "elle est rejetée"}.</p>`;
+      h += sols.length
+        ? `<p><b>Alors</b> ${T("(\\mathcal{C}_f)")} coupe l'axe des abscisses en ${nb} ${ptsT.length > 1 ? ptsT.slice(0, -1).join(", ") + " et " + ptsT[ptsT.length - 1] : ptsT[0]}.</p>`
+        : `<p><b>Alors</b> ${T("(\\mathcal{C}_f)")} ne coupe pas l'axe des abscisses.</p>`;
+      h += `<p class="axhd"><b>– Avec l'axe (Oy) :</b></p>`;
+      if (yInt === null) h += `<p>Pour l'axe des ordonnées : ${T("0 \\notin D_f")}, <b>alors</b> ${T("(\\mathcal{C}_f)")} ne coupe pas l'axe des ordonnées.</p>`;
+      else { const y0 = tl(fa(yInt)), nmY = Math.abs(yInt) < 1e-12 ? "O" : L[li];
+        h += `<p>Pour déterminer le point d'intersection de ${T("(\\mathcal{C}_f)")} et l'axe des ordonnées, on calcule ${T("f(0) = " + y0)}.</p><p><b>Alors</b> ${T("(\\mathcal{C}_f)")} coupe l'axe des ordonnées au point ${T(nmY + "(0 ; " + y0 + ")")}.</p>`; }
+      return h;
+    })();
     html += `<section class="card-x"><h2>${nextKey()} Intersections de la courbe avec les axes</h2>
-      <p><b>Avec l'axe des abscisses :</b></p>
-      <div class="ipts">${zX.length ? zX.map(x0 => `<span>${T("(" + tl(fa(x0)) + " ; 0)")}</span>`).join("") : "<span>aucun point</span>"}</div>
-      <p><b>Avec l'axe des ordonnées :</b></p>
-      <div class="ipts">${yInt === null ? `<span>aucun point, car ${T("0 \\notin D_f")}</span>` : `<span>${T("(0 ; " + tl(fa(yInt)) + ")")}</span>`}</div>
-      ${more(`<p><b>Axe des abscisses</b> : on résout ${T("f(x) = 0")} avec ${T("x \\in D_f")}.</p>
-        <div class="formula">${T(deg(D) === 0 ? "f(x) = " + tp(pscale(N, 1 / D[0])) + " = 0" : "f(x) = 0 \\iff " + tp(N) + " = 0", true)}</div>
-        ${deltaTxt}
-        <p>${zX.length ? "Solutions : " + zX.map(x0 => T("x = " + tx(x0))).join(" ; ") + "." : "Cette équation n'a pas de solution dans " + T("D_f") + " : " + T("(\\mathcal{C}_f)") + " ne coupe pas l'axe des abscisses."}</p>
-        <p><b>Axe des ordonnées</b> : ${yInt === null ? T("0 \\notin D_f") + ", donc " + T("(\\mathcal{C}_f)") + " ne coupe pas l'axe des ordonnées." : "on calcule " + T("f(0) = " + tl(fa(yInt))) + ", donc le point " + T("(0 ; " + tl(fa(yInt)) + ")") + "."}</p>`)}
+      ${axesTxt}
+      ${deltaTxt ? more(deltaTxt) : ""}
     </section>`;
 
     html += plotSection(`
