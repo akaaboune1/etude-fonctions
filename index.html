@@ -1559,7 +1559,7 @@ html.ok #intro{display:none;}
 &lt;/header&gt;
 &lt;main class=&quot;wrap&quot; id=&quot;contenu&quot;&gt;
   &lt;section class=&quot;card-x&quot;&gt;
-    &lt;h2&gt;&lt;span class=&quot;chip&quot;&gt;✍️&lt;/span&gt; Votre fonction&lt;/h2&gt;
+    &lt;h2&gt;&lt;span class=&quot;chip&quot;&gt;✍️&lt;/span&gt; Fonction réciproque&lt;/h2&gt;
     &lt;div class=&quot;field&quot; style=&quot;margin-bottom:8px;display:none&quot;&gt;
       &lt;select id=&quot;mode&quot; style=&quot;font-size:16px;padding:8px;border-radius:10px&quot;&gt;&lt;option value=&quot;poly&quot;&gt;Polynôme (1er ou 2nd degré)&lt;/option&gt;&lt;option value=&quot;sqrt&quot;&gt;f(x) = x(√x − a)²&lt;/option&gt;&lt;option value=&quot;gen&quot;&gt;Autre fonction (méthode générale)&lt;/option&gt;&lt;/select&gt;&lt;/div&gt;
     &lt;div id=&quot;rowPoly&quot;&gt;
@@ -1577,7 +1577,7 @@ html.ok #intro{display:none;}
       &lt;div class=&quot;field&quot; style=&quot;margin-bottom:8px&quot;&gt;&lt;label for=&quot;gJ&quot;&gt;J = f(I) =&lt;/label&gt;&lt;input id=&quot;gJ&quot; type=&quot;text&quot; value=&quot;[−2 ; 2]&quot; autocomplete=&quot;off&quot;&gt;&lt;/div&gt;
       &lt;div class=&quot;field&quot; style=&quot;margin-bottom:8px&quot;&gt;&lt;label for=&quot;gmono&quot;&gt;Sur I, f est&lt;/label&gt;&lt;select id=&quot;gmono&quot; style=&quot;font-size:16px;padding:8px;border-radius:10px&quot;&gt;&lt;option value=&quot;inc&quot;&gt;strictement croissante&lt;/option&gt;&lt;option value=&quot;dec&quot;&gt;strictement décroissante&lt;/option&gt;&lt;/select&gt;&lt;/div&gt;
     &lt;/div&gt;
-    &lt;div class=&quot;field&quot; style=&quot;margin-bottom:8px&quot;&gt;&lt;label for=&quot;iv&quot;&gt;Intervalle I =&lt;/label&gt;&lt;input id=&quot;iv&quot; type=&quot;text&quot; value=&quot;[3 ; 4]&quot; autocomplete=&quot;off&quot;&gt;&lt;/div&gt;
+    &lt;div class=&quot;field&quot; style=&quot;margin-bottom:8px&quot;&gt;&lt;label for=&quot;iv&quot;&gt;L&#x27;intervalle de restriction de f :&lt;/label&gt;&lt;input id=&quot;iv&quot; type=&quot;text&quot; value=&quot;[3 ; 4]&quot; autocomplete=&quot;off&quot;&gt;&lt;/div&gt;
     &lt;div class=&quot;kb&quot; id=&quot;kbI&quot;&gt;
       &lt;button type=&quot;button&quot; data-ins=&quot;[&quot;&gt;[&lt;/button&gt;&lt;button type=&quot;button&quot; data-ins=&quot;]&quot;&gt;]&lt;/button&gt;&lt;button type=&quot;button&quot; data-ins=&quot; ; &quot;&gt;;&lt;/button&gt;
       &lt;button type=&quot;button&quot; data-ins=&quot;+∞&quot;&gt;+∞&lt;/button&gt;&lt;button type=&quot;button&quot; data-ins=&quot;−∞&quot;&gt;−∞&lt;/button&gt;&lt;button type=&quot;button&quot; data-ins=&quot;√&quot;&gt;√&lt;/button&gt;
@@ -3289,6 +3289,7 @@ function runSqrt() {
 }
 
 $(&quot;go&quot;).addEventListener(&quot;click&quot;, run);
+$(&quot;go&quot;).addEventListener(&quot;click&quot;, function(){ try { window.parent.postMessage({rcCalc: $(&quot;iv&quot;).value}, &quot;*&quot;); } catch (e) {} });
 $(&quot;iv&quot;).addEventListener(&quot;change&quot;, run);
 $(&quot;calc3&quot;).addEventListener(&quot;click&quot;, run);
 $(&quot;mode&quot;).addEventListener(&quot;change&quot;, () =&gt; {
@@ -3396,8 +3397,8 @@ window.addEventListener(&quot;load&quot;, () =&gt; { showMath(); run(); });
 &lt;/html&gt;
 "></iframe></section>
 <script>window.addEventListener("message", function(e){ if (e.data && e.data.rcInv && e.source === document.getElementById("rc-frame").contentWindow) window.RC_EXTRA = { inv: e.data.rcInv }; });</script>
-<script>window.studyMirror = function(){ var f = window.STUDY_F; if (!f) return []; if (window.SHOW_INV === false) return []; var I = ""; try { I = document.getElementById("rc-frame").contentDocument.getElementById("iv").value; } catch (e) { I = ""; } if (!I) I = window.RC_IV || "[3 ; 4]"; var mI = I.match(/([\[\]])\s*([^;\[\]]+?)\s*;\s*([^;\[\]]+?)\s*([\[\]])/); if (!mI) return []; var conv = function(s){ s = s.replace(/−/g, "-").replace(/\s/g, "").replace(",", ".");   if (/^o$/i.test(s)) return 0;   if (/∞|inf/i.test(s)) return s.charAt(0) === "-" ? -1000 : 1000;   var fr = s.match(/^(-?\d+)\/(\d+)$/); if (fr) return Number(fr[1]) / Number(fr[2]);   var v = Number(s); return isFinite(v) ? v : NaN; }; var lo = conv(mI[2]), hi = conv(mI[3]); if (!isFinite(lo) || !isFinite(hi) || lo >= hi) return []; var span = hi - lo, S = []; for (var i = 0; i <= 400; i++) S.push(lo + span * i / 400); for (var k = 0; k <= 240; k++){ var d = span * Math.pow(10, -6 + 6 * k / 240); S.push(lo + d); S.push(hi - d); } for (var q = -1500; q <= 1500; q++){ var xv = q * 0.02; if (xv > lo && xv < hi) S.push(xv); } S.sort(function(a, b){ return a - b; }); var pts = []; for (var j = 0; j < S.length; j++){ var x = S[j], y; if (x < lo || x > hi) continue; try { y = f(x); } catch (e) { y = NaN; } if (isFinite(y)) pts.push([y, x]); } return pts; };window.addEventListener("message", function(e){ if (e.data && typeof e.data.rcIv === "string") window.RC_IV = e.data.rcIv; if (e.data && typeof e.data.rcKv === "string") { window.RC_KV = e.data.rcKv; var gb = document.getElementById("go"); if (gb) gb.click(); } });</script>
-<script>(function(){ window.SHOW_INV = true; document.addEventListener("click", function(e){ var b = e.target && e.target.closest ? e.target.closest("#plot-inv") : null; if (!b) return; window.SHOW_INV = !window.SHOW_INV; b.textContent = window.SHOW_INV ? "⇔ Masquer Cf⁻¹" : "⇔ Afficher Cf⁻¹"; var g = document.getElementById("go"); if (g) g.click(); setTimeout(function(){ var bb = document.getElementById("plot-inv"); if (bb) bb.textContent = window.SHOW_INV ? "⇔ Masquer Cf⁻¹" : "⇔ Afficher Cf⁻¹"; }, 0); }); })();</script></main><script>window.addEventListener("message", function(e){ if (e.data && e.data.rcH && e.source === document.getElementById("rc-frame").contentWindow) document.getElementById("rc-frame").style.height = e.data.rcH + "px"; });</script>
+<script>window.studyMirror = function(){ var f = window.STUDY_F; if (!f) return []; if (window.SHOW_INV === false || !window.RC_DONE) return []; var I = window.RC_IV_CALC || ""; if (!I) return []; var mI = I.match(/([\[\]])\s*([^;\[\]]+?)\s*;\s*([^;\[\]]+?)\s*([\[\]])/); if (!mI) return []; var conv = function(s){ s = s.replace(/−/g, "-").replace(/\s/g, "").replace(",", ".");   if (/^o$/i.test(s)) return 0;   if (/∞|inf/i.test(s)) return s.charAt(0) === "-" ? -1000 : 1000;   var fr = s.match(/^(-?\d+)\/(\d+)$/); if (fr) return Number(fr[1]) / Number(fr[2]);   var v = Number(s); return isFinite(v) ? v : NaN; }; var lo = conv(mI[2]), hi = conv(mI[3]); if (!isFinite(lo) || !isFinite(hi) || lo >= hi) return []; var span = hi - lo, S = []; for (var i = 0; i <= 400; i++) S.push(lo + span * i / 400); for (var k = 0; k <= 240; k++){ var d = span * Math.pow(10, -6 + 6 * k / 240); S.push(lo + d); S.push(hi - d); } for (var q = -1500; q <= 1500; q++){ var xv = q * 0.02; if (xv > lo && xv < hi) S.push(xv); } S.sort(function(a, b){ return a - b; }); var pts = []; for (var j = 0; j < S.length; j++){ var x = S[j], y; if (x < lo || x > hi) continue; try { y = f(x); } catch (e) { y = NaN; } if (isFinite(y)) pts.push([y, x]); } return pts; };window.addEventListener("message", function(e){ if (e.data && typeof e.data.rcCalc === "string") { window.RC_DONE = true; window.RC_IV_CALC = e.data.rcCalc; document.body.classList.add("rc-done"); setTimeout(function(){ var g0 = document.getElementById("go"); if (g0) g0.click(); }, 60); } if (e.data && typeof e.data.rcIv === "string") window.RC_IV = e.data.rcIv; if (e.data && typeof e.data.rcKv === "string") { window.RC_KV = e.data.rcKv; var gb = document.getElementById("go"); if (gb) gb.click(); } });</script>
+<style>body:not(.rc-done) #plot-inv{display:none !important}</style><script>(function(){ window.RC_DONE = false; var rst = function(){ window.RC_DONE = false; window.RC_IV_CALC = ""; document.body.classList.remove("rc-done"); }; document.addEventListener("click", function(e){ if (e.isTrusted && e.target && e.target.closest && e.target.closest("#go")) rst(); }, true); document.addEventListener("input", function(e){ if (e.target && e.target.id === "expr") rst(); }, true); })();</script><script>(function(){ window.SHOW_INV = true; document.addEventListener("click", function(e){ var b = e.target && e.target.closest ? e.target.closest("#plot-inv") : null; if (!b) return; window.SHOW_INV = !window.SHOW_INV; b.textContent = window.SHOW_INV ? "⇔ Masquer Cf⁻¹" : "⇔ Afficher Cf⁻¹"; var g = document.getElementById("go"); if (g) g.click(); setTimeout(function(){ var bb = document.getElementById("plot-inv"); if (bb) bb.textContent = window.SHOW_INV ? "⇔ Masquer Cf⁻¹" : "⇔ Afficher Cf⁻¹"; }, 0); }); })();</script></main><script>window.addEventListener("message", function(e){ if (e.data && e.data.rcH && e.source === document.getElementById("rc-frame").contentWindow) document.getElementById("rc-frame").style.height = e.data.rcH + "px"; });</script>
 <script>(function(){ var last = null; function send(){ var ex = document.getElementById("expr"); var fr = document.getElementById("rc-frame"); if (!ex || !fr || !fr.contentWindow) return; var v = ex.value; if (v !== last) { last = v; fr.contentWindow.postMessage({fn: v}, "*"); } } setInterval(send, 300); document.getElementById("rc-frame").addEventListener("load", function(){ last = null; send(); if (window.RC_IV) document.getElementById("rc-frame").contentWindow.postMessage({iv: window.RC_IV}, "*"); if (window.RC_AUTO) { document.getElementById("rc-frame").contentWindow.postMessage(window.RC_AUTO, "*"); window.RC_AUTO = null; } if (window.RC_KV) document.getElementById("rc-frame").contentWindow.postMessage({kv: window.RC_KV}, "*"); }); })();</script>
 <script>(function(){ var RC = null; function place(){ var rc = RC || document.getElementById("sec-reciproque"); if (!rc) return; RC = rc; var out = document.getElementById("out"); if (!out) return; var hs = Array.from(document.querySelectorAll("h2")).filter(function(h){ return /Intersections/.test(h.textContent); }); if (!hs.length) { if (!rc.isConnected) out.appendChild(rc); return; } var t = hs[0].closest("section") || hs[0].parentElement; if (t && t.nextElementSibling !== rc) t.after(rc); } new MutationObserver(place).observe(document.body, {childList: true, subtree: true}); place(); })();</script>
 
@@ -6375,11 +6376,75 @@ document.getElementById("prof-out").addEventListener("click",function(e){e.preve
       ${geo.length ? `<p><b>Interprétation géométrique :</b></p><ul class="geo">${geo.join("")}</ul>` : ""}
       ${(() => {   // une seule explication : chaque limite, dans l'ordre des bornes, avec sa méthode
         const done = [], out = [], mainOut = [];
+        // √P(x) avec P polynôme : on calcule d'abord lim P(x), puis on en déduit lim √P(x)
+        // u/√u = √u  et  √u/u = 1/√u : on simplifie, puis même méthode
+        const polyOf = nd => { try { if (!nd || hasTrans(nd)) return null; const r = toRat(nd); const d = trim(r.d); if (deg(d) !== 0) return null; const P = trim(pscale(r.n, 1 / d[0])); return deg(P) >= 1 ? P : null; } catch (e) { return null; } };
+        const limOfPoly = (P, b, Lb) => {
+          const n = deg(P), at = b.at, Ptex = tp(P);
+          const one = P.filter(c => Math.abs(c) > 1e-12).length === 1;   // un seul terme : pas de parenthèses ni d'étape « terme dominant »
+          const Pw = one ? Ptex : "\\left(" + Ptex + "\\right)";
+          if (!Number.isFinite(at)){
+            const c = P[n], sg = Math.sign(c) * (at < 0 && n % 2 === 1 ? -1 : 1);
+            const mono = (Math.abs(c - 1) < 1e-12 ? "" : Math.abs(c + 1) < 1e-12 ? "-" : tx(c)) + (n === 1 ? "x" : "x^{" + n + "}");
+            const Lp = sg > 0 ? "+\\infty" : "-\\infty";
+            return { kind: sg > 0 ? "pinf" : "minf", tex: Lb + " " + Pw + (one ? "" : " = " + Lb + " " + mono) + " = " + Lp };
+          }
+          let v = 0; for (let k = n; k >= 0; k--) v = v * at + P[k];
+          if (Math.abs(v) < 1e-12) return { kind: "zero", tex: Lb + " " + Pw + " = 0^{+}" };
+          return { kind: v > 0 ? "pos" : "neg", v, tex: Lb + " " + Pw + " = " + snapTex(v) };
+        };
+        const sameNode = (a, b) => { try { return !!a && !!b && nodeTex(a, 0) === nodeTex(b, 0); } catch (e) { return false; } };
+        const sqrtPolyLim = function (b) {
+          if (!tree) return null;
+          let mode = null, U = null;
+          if (tree.t === "sqrt" && tree.a){ mode = "sqrt"; U = tree.a; }
+          else if (tree.t === "div" && tree.b && tree.b.t === "sqrt" && sameNode(tree.a, tree.b.a)){ mode = "u/sqrt"; U = tree.a; }
+          else if (tree.t === "div" && tree.a && tree.a.t === "sqrt" && sameNode(tree.b, tree.a.a)){ mode = "sqrt/u"; U = tree.b; }
+          if (!mode) return null;
+          const P = polyOf(U); if (!P) return null;
+          const at = b.at;
+          const arrow = at === Infinity ? "+\\infty" : at === -Infinity ? "-\\infty" : tx(at) + (b.dir > 0 ? "^{+}" : "^{-}");
+          const Lb = "\\lim_{x\\to " + arrow + "}";
+          const Ptex = tp(P), R = "\\sqrt{" + Ptex + "}";
+          const lp = limOfPoly(P, b, Lb);
+          if (lp.kind === "minf" || lp.kind === "neg") return null;
+          const res = limTex(b.L);
+          // substitution directe : P(a) écrit avec a à la place de x
+          const subTex = a => { const at = a < 0 ? "\\left(" + tx(a) + "\\right)" : tx(a); let t = "";
+            for (let k = deg(P); k >= 0; k--){ const c = P[k]; if (Math.abs(c) < 1e-12) continue;
+              const ac = Math.abs(c), sg = c < 0 ? "-" : (t ? "+" : "");
+              const pw = k === 0 ? "" : (k === 1 ? at : at + "^{" + k + "}");
+              const body = k === 0 ? tx(ac) : (Math.abs(ac - 1) < 1e-12 ? pw : tx(ac) + "\\times " + pw);
+              t += (t ? " " : "") + sg + (t && sg ? " " : "") + body; }
+            return t; };
+          const F = mode === "sqrt/u" ? "\\dfrac{1}{" + R + "}" : R;
+          let html = `<div class="rdcalc">`;
+          if (mode !== "sqrt" && !sqrtPolyLim.shown){
+            sqrtPolyLim.shown = true;
+            const simp = mode === "u/sqrt"
+              ? "f(x) = \\dfrac{" + Ptex + "}{" + R + "} = \\dfrac{\\left(" + R + "\\right)^{2}}{" + R + "} = " + R
+              : "f(x) = \\dfrac{" + R + "}{" + Ptex + "} = \\dfrac{" + R + "}{\\left(" + R + "\\right)^{2}} = \\dfrac{1}{" + R + "}";
+            html += `<p>Pour ${T(Ptex + " > 0")} :</p><div class="formula chain">${T(simp, true)}</div>`;
+          }
+          let L1, L2 = "";
+          if (lp.kind === "pos"){   // limite finie : substitution directe
+            const v = lp.v, sv = "\\sqrt{" + snapTex(v) + "}";
+            const sub = "\\sqrt{" + subTex(at) + "}";
+            L1 = Lb + " f(x) = " + Lb + " " + F + " = " + (mode === "sqrt/u" ? "\\dfrac{1}{" + sub + "} = \\dfrac{1}{" + sv + "}" : sub + " = " + sv) + " = " + res;
+          } else {
+            L1 = Lb + " f(x) = " + Lb + " " + F + " = " + res + ",";
+            const lead = lp.tex;
+            L2 = "\\text{car : } " + lead + (mode === "sqrt/u" ? "\\\\ &\\text{donc } " + Lb + " " + R + " = " + (lp.kind === "pinf" ? "+\\infty" : "0^{+}") : "");
+          }
+          html += `<div class="formula chain">${T(L2 ? "\\begin{aligned}&" + L1 + "\\\\ &" + L2 + "\\end{aligned}" : L1, true)}</div></div>`;
+          return html;
+        };
         bounds.forEach(b => {
           const finB = Number.isFinite(b.at), s0 = b.at > 0 ? 1 : -1;
           if (finB && done.some(v => Math.abs(v - b.at) < 1e-12)) return;
           const twin = finB ? bounds.find(c => c !== b && Number.isFinite(c.at) && Math.abs(c.at - b.at) < 1e-12) : null;
           let h = "";
+          { const sq = sqrtPolyLim(b); if (sq){ if (finB) done.push(b.at); mainOut.push(sq); return; } }
           if (b.lnHtml) h = b.lnHtml;
           if (!finB){ const pl = prodLimSteps(tree, b.at, b.dir, b.L); if (pl){ out.push(pl); return; } }   // produit x·√(…) : facteurs, règle du produit, signe
           if (!h){ const kr = kSqrtLim(tree, b.at, b.dir); if (kr){ out.push(kr.html); return; } }
@@ -6559,6 +6624,96 @@ document.getElementById("prof-out").addEventListener("click",function(e){e.preve
       scanDen(nd.a); scanDen(nd.b);
     })(D1);
     const critAll = [...crit, ...corn.filter(c => !crit.some(k => Math.abs(k - c) < 1e-9)), ...cbHoles].sort((p, q) => p - q);
+    // ---- forme finale de f'(x) : un seul quotient, racines simplifiées (√u)² = u ----
+    const uPolyA = a => { if (!a || a.k !== "sqrt" || !a.arg || a.arg.length !== 1) return null; const t = a.arg[0]; if (Object.keys(t.at).length) return null; const d = trim(t.c.d); if (deg(d) !== 0) return null; return trim(pscale(t.c.n, 1 / d[0])); };
+    const atomPos = a => a.k === "sqrt" || a.k === "exp" || ((a.k === "opq" || a.k === "abs") && a.p % 2 === 0);
+    const polyPosOnD = L => { const v = []; for (let x = -60.13; x <= 60; x += 0.173){ if (!inDom(x)) continue; const y = L.reduce((acc, c, k) => acc + c * Math.pow(x, k), 0); if (Math.abs(y) > 1e-12) v.push(y); }
+      if (!v.length) return false; return v.every(z => z > 0) ? true : v.every(z => z < 0) ? -1 : false; };
+    function combNF(A){
+      const negMax = {}, negAtom = {};
+      let L = [1];
+      A.forEach(t => { L = plcm(L, t.c.d); Object.entries(t.at).forEach(([k, a]) => { if (a.p < 0 && (!negMax[k] || -a.p > negMax[k])){ negMax[k] = -a.p; negAtom[k] = a; } }); });
+      const terms = A.map(t => {
+        let coef = pmul(t.c.n, pdivmod(L, t.c.d).q);
+        const at = {};
+        Object.entries(t.at).forEach(([k, a]) => { at[k] = {...a}; });
+        Object.keys(negMax).forEach(k => { if (at[k]) at[k].p += negMax[k]; else at[k] = {...negAtom[k], p: negMax[k]}; });
+        Object.keys(at).forEach(k => { const a = at[k]; const u = uPolyA(a); if (u){ while (a.p >= 2){ coef = pmul(coef, u); a.p -= 2; } } if (a.p === 0) delete at[k]; });
+        return {coef, at};
+      });
+      const groups = {};
+      terms.forEach(t => { const key = Object.keys(t.at).sort().map(k => k + "^" + t.at[k].p).join("*"); if (groups[key]) groups[key].coef = padd(groups[key].coef, t.coef); else groups[key] = {coef: t.coef, at: t.at}; });
+      let num = Object.values(groups).filter(t => !isZero(trim(t.coef))).map(t => ({c: {n: trim(t.coef), d: [1]}, at: t.at}));
+      if (!num.length) return null;
+      const dAt = Object.keys(negMax).map(k => ({...negAtom[k], p: negMax[k]}));
+      const Lpos = polyPosOnD(L);
+      let Lc = L, sgn = 1;
+      if (Lpos === -1 && dAt.every(atomPos)){ Lc = pscale(L, -1); sgn = -1; num = num.map(t => ({c: {n: pscale(t.c.n, -1), d: [1]}, at: t.at})); }
+      const dPos = Lpos !== false && dAt.every(atomPos);
+      const numTex = nfTex(num);
+      const dPoly = powFact(Lc);
+      // ordre : constante, racines, puis le reste (comme au tableau)
+      const order = a => a.k === "sqrt" ? 0 : a.k === "exp" ? 1 : 2;
+      const dParts = [dPoly === "1" ? "" : (dAt.length && sumLike(dPoly) ? "\\left(" + dPoly + "\\right)" : dPoly), ...dAt.slice().sort((p, q) => order(p) - order(q)).map(atomTex)].filter(Boolean);
+      return {num, numTex, denTex: dParts.join(" "), dPos};
+    }
+    function canonOf(num){
+      const sq = num.filter(t => Object.keys(t.at).length);
+      if (sq.length !== 1 || Object.keys(sq[0].at).length !== 1) return null;
+      const a = Object.values(sq[0].at)[0], u = uPolyA(a), g = trim(sq[0].c.n);
+      const pl = num.find(t => !Object.keys(t.at).length); const P0 = pl ? trim(pl.c.n) : [0];
+      if (!(a.p === 1 && u && deg(u) === 1 && deg(g) === 0 && deg(P0) <= 1)) return null;
+      const A = (P0[1] || 0) / u[1], B = (P0[0] || 0) - A * u[0], C = g[0];
+      if (Math.abs(A) < 1e-12) return null;
+      const h = C / (2 * A), k = B - C * C / (4 * A);
+      const sT = atomTex({...a, p: 1});
+      const sqT = "\\left(" + sT + (h >= 0 ? " + " + tx(h) : " - " + tx(-h)) + "\\right)^{2}";
+      if (A > 0 && k > 1e-12) return {tex: (Math.abs(A - 1) < 1e-12 ? "" : tx(A)) + sqT + " + " + tx(k), sign: 1};
+      if (A < 0 && k < -1e-12) return {tex: "-" + (Math.abs(A + 1) < 1e-12 ? "" : tx(-A)) + sqT + " - " + tx(-k), sign: -1};
+      return null;
+    }
+    const fpFin = (() => {
+      try {
+        if (!NF1.length) return null;
+        // f = u / v : on garde le carré v² du cours au dénominateur
+        if (tree.t === "div" && dependsX(tree.a) && dependsX(tree.b) && NF1.length > 1){
+          const u = tree.a, v = tree.b;
+          const Nnode = {t: "sub", a: {t: "mul", a: Dv(u), b: v}, b: {t: "mul", a: u, b: Dv(v)}};
+          const cN = combNF(NFu(Nnode));
+          const vT = nodeTex(v, 0), v2 = (sumLike(vT) || /\\sqrt|\\ln|e\^/.test(vT) && vT.length > 1 && !/^[a-z]$/.test(vT) ? "\\left(" + vT + "\\right)" : vT) + "^{2}";
+          const vPos = polyPosOnD([1]) !== false;   // v² > 0 sur D_f (v ne s'annule pas sur D_f)
+          if (cN){
+            const denTex = (cN.denTex ? cN.denTex + " " : "") + v2;
+            const uT = nodeTex(u, 0), up = uT === "x" ? "x'" : "\\left(" + uT + "\\right)'", vp = "\\left(" + vT + "\\right)'";
+            const wrap = t => sumLike(t) ? "\\left(" + t + "\\right)" : t;
+            const pv = t => /^(x|\d+|\\sqrt\{[^{}]*\}|e\^\{[^{}]*\})$/.test(t) ? t : "\\left(" + t + "\\right)";
+            const mulT = (a, b) => b.startsWith("\\left(") ? a + b : a + " \\times " + b;
+            const L1 = "\\left(\\dfrac{" + uT + "}{" + vT + "}\\right)' = \\dfrac{" + mulT(up, pv(vT)) + " - " + mulT(wrap(uT), vp) + "}{" + v2 + "}";
+            const L2 = "\\dfrac{" + mulT(P_(dTex(u)), pv(vT)) + " - " + mulT(wrap(uT), pv(dTex(v))) + "}{" + v2 + "}";
+            const L3 = cN.denTex ? "\\dfrac{\\dfrac{" + cN.numTex + "}{" + cN.denTex + "}}{" + v2 + "}" : null;
+            const L4 = "\\dfrac{" + cN.numTex + "}{" + denTex + "}";
+            const cn = canonOf(cN.num);
+            const L5 = cn ? "\\dfrac{" + cn.tex + "}{" + denTex + "}" : null;
+            const chain = [L1, L2, L3, L4, L5].filter(Boolean);
+            return {tex: L4, numTex: cN.numTex, denTex, dPos: cN.dPos && vPos, canon: cn, posNum: [], signTex: cN.numTex, changed: true, chain};
+          }
+        }
+        const c = combNF(NF1); if (!c) return null;
+        const tex = c.denTex ? "\\dfrac{" + c.numTex + "}{" + c.denTex + "}" : c.numTex;
+        let posNum = [], signTex = c.numTex;
+        if (c.num.length === 1){ const t = c.num[0], A = Object.values(t.at); const pa = A.filter(atomPos), ra = A.filter(x => !atomPos(x));
+          if (pa.length){ posNum = pa.map(atomTex); signTex = prodTex(trim(t.c.n), ra); } }
+        return {tex, numTex: c.numTex, denTex: c.denTex, dPos: c.dPos, canon: canonOf(c.num), posNum, signTex, changed: NF1.length > 1};
+      } catch (e) { return null; }
+    })();
+    const fpShow = fpFin && fpFin.changed ? fpFin.tex : fpT;
+    const finHint = (() => {
+      if (!fpFin || !fpFin.denTex || !fpFin.dPos) return "";
+      const posL = [fpFin.denTex, ...fpFin.posNum].map(t => T(t + " > 0"));
+      let h = `<p>Comme ${posL.join(" et ")} sur ${T("D_f")}, ${T("f'(x)")} a le même signe que ${T(fpFin.signTex)}.</p>`;
+      if (fpFin.canon) h += `<p>Or ${T(fpFin.numTex + " = " + fpFin.canon.tex)} ${T(fpFin.canon.sign > 0 ? "> 0" : "< 0")}, donc ${T(fpFin.canon.sign > 0 ? "f'(x) > 0" : "f'(x) < 0")}.</p>`;
+      return h;
+    })();
     const posHint = (() => {
       if (NF1.length !== 1) return "";
       const t = NF1[0], at = Object.values(t.at);
@@ -6599,10 +6754,10 @@ document.getElementById("prof-out").addEventListener("click",function(e){e.preve
         : `<p>Aucune valeur de ${T("D_f")} n'annule ${T("f'(x)")}.</p>`;
       return more(t); })();
     html += `<section class="card-x"><h2>${nextKey()} Dérivée et son signe</h2>
-      <div class="formula">${T("f'(x) = " + fpT, true)}</div>
-      ${posHint}${zeroLine}${zeroExp}${signLine}
+      ${fpFin && fpFin.chain ? `<div class="formula chain">${T("\\begin{aligned} f'(x) &= " + fpFin.chain.join(" \\\\ &= ") + "\\end{aligned}", true)}</div>` : `<div class="formula">${T("f'(x) = " + fpShow, true)}</div>`}
+      ${finHint || posHint}${zeroLine}${zeroExp}${signLine}
       ${more(`<p>Or, ${T("f")} est dérivable sur ${corn.length ? T("D_f \\setminus \\{" + corn.map(c => tx(c)).join(" ; ") + "\\}") : "l'intérieur de " + T("D_f")}, car ${T("f(x) = " + fT)} est formée de fonctions dérivables (somme, produit, quotient et composée) sur leur domaine. On applique les formules du cours :</p>${explainG(tree, 0)}
-        <p>Donc :</p><div class="formula">${T("f'(x) = " + fpT, true)}</div>`)}
+        <p>Donc :</p><div class="formula">${T("f'(x) = " + fpT, true)}</div>${fpFin && fpFin.changed ? `<p>On réduit au même dénominateur :</p><div class="formula">${T("f'(x) = " + fpFin.tex, true)}</div>` : ""}`)}
     </section>`;
 
     /* ---------- tableau générique (variations / convexité) ---------- */
@@ -6869,7 +7024,37 @@ document.getElementById("prof-out").addEventListener("click",function(e){e.preve
       const sideEq = r => r.s > 0 ? "\\geq" : "\\leq";
       const sgn = r => r.s > 0 ? "d" : "g";
       const limLine = r => T("\\lim_{x\\to " + X0 + (r.s > 0 ? "^{+}" : "^{-}") + "} \\dfrac{f(x) - f(" + X0 + ")}{x - " + P_(X0) + "} = " + limTex(r.L), true);
-      const steps2 = res.map(r => `<div class="formula">${limLine(r)}</div>`).join("");
+      // f = √P (P polynôme) : calcul détaillé du taux, comme au tableau
+      const sqrtChain = r => {
+        try {
+          if (!tree || tree.t !== "sqrt" || hasTrans(tree.a)) return null;
+          const R0 = toRat(tree.a), Dd = trim(R0.d); if (deg(Dd) !== 0) return null;
+          const P = trim(pscale(R0.n, 1 / Dd[0])); if (deg(P) < 1) return null;
+          const v = P.reduce((acc, c, k) => acc + c * Math.pow(x0, k), 0);
+          const Lb = "\\lim_{x\\to " + X0 + (r.s > 0 ? "^{+}" : r.s < 0 ? "^{-}" : "") + "}";
+          const xm = Math.abs(x0) < 1e-12 ? "x" : x0 < 0 ? "x + " + tx(-x0) : "x - " + X0;
+          const xmP = /[+-]/.test(xm.slice(1)) ? "\\left(" + xm + "\\right)" : xm;
+          const Pt = tp(P), sq = "\\sqrt{" + Pt + "}";
+          const lines = [Lb + " \\dfrac{f(x) - f(" + X0 + ")}{" + xm + "}"];
+          if (Math.abs(v) < 1e-9){
+            const Q = trim(pdivmod(P, [-x0, 1]).q), Qt = tp(Q);
+            lines.push(Lb + " \\dfrac{" + sq + "}{" + xm + "}");
+            if (deg(Q) === 0 && Math.abs(Q[0] - 1) < 1e-12) lines.push(Lb + " \\dfrac{1}{" + sq + "}");
+            else { lines.push(Lb + " \\dfrac{" + sq + "}{\\dfrac{" + Pt + "}{" + Qt + "}}"); lines.push(Lb + " \\dfrac{" + Qt + "}{" + sq + "}"); }
+          } else if (v > 0){
+            const Q = trim(pdivmod(psub(P, [v]), [-x0, 1]).q), Qt = tp(Q), Qp = /[+-]/.test(Qt.slice(1)) ? "\\left(" + Qt + "\\right)" : Qt;
+            const sv = "\\sqrt{" + snapTex(v) + "}", F0t = F0;
+            lines.push(Lb + " \\dfrac{" + sq + " - " + F0t + "}{" + xm + "}");
+            lines.push(Lb + " \\dfrac{\\left(" + sq + " - " + F0t + "\\right)\\left(" + sq + " + " + F0t + "\\right)}{" + xmP + "\\left(" + sq + " + " + F0t + "\\right)}");
+            lines.push(Lb + " \\dfrac{" + tp(psub(P, [v])) + "}{" + xmP + "\\left(" + sq + " + " + F0t + "\\right)}");
+            lines.push(Lb + " \\dfrac{" + xmP + Qp + "}{" + xmP + "\\left(" + sq + " + " + F0t + "\\right)}");
+            lines.push(Lb + " \\dfrac{" + Qt + "}{" + sq + " + " + F0t + "}");
+          } else return null;
+          lines.push(limTex(r.L));
+          return `<div class="formula chain">${T("\\begin{aligned} " + lines[0] + " &= " + lines.slice(1).join(" \\\\ &= ") + " \\end{aligned}", true)}</div>`;
+        } catch (e) { return null; }
+      };
+      const steps2 = (sd === "c" && sameFin && sqrtChain({s: 0, L: res[0].L})) || res.map(r => sqrtChain(r) || `<div class="formula">${limLine(r)}</div>`).join("");
       const eqDemi = (a, horiz, r) => horiz ? T("y = " + F0 + " \\quad (x " + sideEq(r) + " " + X0 + ")", true) : T("y - f(" + X0 + ") = " + snapTex(a) + "(x - " + X0 + ") \\quad (x " + sideEq(r) + " " + X0 + ")", true);
       const interpOne = r => {
         const cote = r.s > 0 ? "Côté droit" : "Côté gauche";
@@ -6883,9 +7068,9 @@ document.getElementById("prof-out").addEventListener("click",function(e){e.preve
         interpBlock = `<p>${T("(\\mathcal{C}_f)")} admet une tangente ${horiz ? "horizontale" : "de coefficient directeur " + T(snapTex(a))} au point ${T("A(" + X0 + " ; " + F0 + ")")} :</p><div class="formula">${horiz ? T("y = " + F0, true) : T("y - f(" + X0 + ") = " + snapTex(a) + "(x - " + X0 + ")", true)}</div>`;
       } else interpBlock = res.map(interpOne).join("");
       const horiz0 = r => Math.abs(limVal(r.L)) < 1e-9;
-      const concl = res.map(r => {
-        if (fin(r)) return `<p>${T("f")} est dérivable ${wh(r)} en ${T(X0)} et ${T("f'_{" + sgn(r) + "}(" + X0 + ") = " + snapTex(horiz0(r) ? 0 : limVal(r.L)))}.</p>`;
-        if (big(r)) return `<p>${T("f")} n'est pas dérivable ${wh(r)} en ${T(X0)} : demi-tangente verticale.</p>`;
+      const concl = (sd === "c" && sameFin) ? `<p><b>Alors ${T("f")} est dérivable en ${T("x_0 = " + X0)}</b> et ${T("f'(" + X0 + ") = " + snapTex(Math.abs(limVal(res[0].L)) < 1e-9 ? 0 : limVal(res[0].L)))}.</p>` : res.map(r => {
+        if (fin(r)) return `<p><b>Alors ${T("f")} est dérivable ${wh(r)} en ${T("x_0 = " + X0)}</b> et ${T("f'_{" + sgn(r) + "}(" + X0 + ") = " + snapTex(horiz0(r) ? 0 : limVal(r.L)))}.</p>`;
+        if (big(r)) return `<p><b>Alors ${T("f")} n'est pas dérivable ${wh(r)} en ${T("x_0 = " + X0)}</b>.</p>`;
         return `<p>${T("f")} n'est pas dérivable ${wh(r)} en ${T(X0)}.</p>`;
       }).join("");
       const steps = `<p><b>1) Vérification du point</b></p><div class="formula">${T(X0 + " \\in D_f \\quad\\text{et}\\quad f(" + X0 + ") = " + F0, true)}</div>
@@ -7567,6 +7752,8 @@ document.getElementById("prof-out").addEventListener("click",function(e){e.preve
       const poly = deg(D) === 0;
       const Pn = poly ? pscale(Pp, 1 / D[0]) : Pp, Qn = poly ? pscale(Q, 1 / D[0]) : Q;
       const qT = /[+-]/.test(tp(Qn).slice(1)) ? "\\left(" + tp(Qn) + "\\right)" : tp(Qn);
+      const denX = () => poly ? xmF : "\\left(" + tp(D) + "\\right)\\left(" + xmF + "\\right)";
+      const qLast = poly ? qT : "\\dfrac{" + tp(Qn) + "}{" + tp(D) + "}";
       const diffT = poly
         ? "\\begin{aligned} & f(x) - f(" + X0 + ") \\\\ &= " + tp(Pn) + " \\\\ &= \\left(" + xm + "\\right)" + qT + " \\end{aligned}"
         : "\\begin{aligned} & f(x) - f(" + X0 + ") \\\\ &= \\dfrac{" + tp(Pn) + "}{" + tp(D) + "} \\\\ &= \\dfrac{\\left(" + xm + "\\right)" + qT + "}{" + tp(D) + "} \\end{aligned}";
@@ -7593,29 +7780,29 @@ document.getElementById("prof-out").addEventListener("click",function(e){e.preve
       const fpSides = sd === "c" ? [-1, 1] : [sd === "d" ? 1 : -1];
       const limFpT = `<p><b>Limite de f'(x)</b> en ${T(X0)} :</p><div class="formula">${T(fpSides.map(sv => "\\lim_{x\\to " + X0 + (sv > 0 ? "^{+}" : "^{-}") + "} f'(x) = " + limTex(limNum(fp, x0, sv))).join(" \\quad "), true)}</div>`;
       const limFT = `<p><b>Limite de f(x)</b> en ${T(X0)} :</p><div class="formula">${T("\\lim_{x\\to " + X0 + "} f(x) = f(" + X0 + ") = " + F0, true)}</div><p>On remplace x par ${T(X0)} dans l'expression de f, car ${T(X0)} ∈ ${T("D_f")}.</p>`;
-      const lineEq = Math.abs(a) < 1e-12 ? "y = " + F0 : "y - f(" + X0 + ") = " + A0 + "\\left(x " + (x0 < 0 ? "+ " + tx(-x0) : "- " + X0) + "\\right)";
+      const lineEq = Math.abs(a) < 1e-12 ? "y = " + F0 : "y = " + A0 + "\\left(" + xm + "\\right) " + (Math.abs(f0) < 1e-12 ? "" : f0 < 0 ? "- " + tl(fa(-f0)) : "+ " + F0) + " = " + eq;
       const domTxt = sd === "c" ? "" : " \\quad (x " + (sd === "d" ? "\\geq " : "\\leq ") + X0 + ")";
       const fLatex = deg(D) === 0 ? tp(pscale(Pp, 1 / D[0])) : fracTex(Pp, D);
+      const fExpr = deg(D) === 0 ? tp(pscale(N, 1 / D[0])) : fracTex(N, D);
+      const mF0 = Math.abs(f0) < 1e-12 ? " - 0" : f0 < 0 ? " + " + tl(fa(-f0)) : " - " + F0;
       const xmF = Math.abs(x0) < 1e-12 ? "x - 0" : x0 < 0 ? "x + " + tx(-x0) : "x - " + X0;
       const sideList = sd === "c" ? [] : [sd === "d" ? 1 : -1];
       const stepTwoBiv = sd !== "c" ? "" : (() => {
         const lim = "\\lim_{x\\to " + X0 + "}";
-        const aligned = "\\begin{aligned} " + lim + " \\dfrac{f(x) - f(" + X0 + ")}{" + xmF + "}"
-          + " \\\\ &= " + lim + " \\dfrac{" + fLatex + " - " + F0 + "}{" + xmF + "}"
-          + " \\\\ &= " + lim + " \\dfrac{" + tp(Pn) + "}{" + xmF + "}"
-          + " \\\\ &= " + lim + " \\dfrac{\\left(" + xmF + "\\right)" + qT + "}{" + xmF + "}"
-          + " \\\\ &= " + lim + " " + qT
+        const aligned = "\\begin{aligned} " + lim + " \\dfrac{f(x) - f(" + X0 + ")}{" + xmF + "} &= " + lim + " \\dfrac{" + fExpr + mF0 + "}{" + xmF + "}"
+          + " \\\\ &= " + lim + " \\dfrac{" + tp(Pn) + "}{" + denX() + "}"
+          + " \\\\ &= " + lim + " \\dfrac{\\left(" + xmF + "\\right)" + qT + "}{" + denX() + "}"
+          + " \\\\ &= " + lim + " " + qLast
           + " \\\\ &= " + A0 + " \\end{aligned}";
         return `<div class="formula chain">${T(aligned, true)}</div>`;
       })();
       const stepTwo = stepTwoBiv || sideList.map(sv => {
         const lim = "\\lim_{x\\to " + X0 + (sv > 0 ? "^{+}" : "^{-}") + "}";
         const sideName = sv > 0 ? "à droite" : "à gauche";
-        const aligned = "\\begin{aligned} " + lim + " \\dfrac{f(x) - f(" + X0 + ")}{" + xmF + "}"
-          + " \\\\ &= " + lim + " \\dfrac{" + fLatex + " - " + F0 + "}{" + xmF + "}"
-          + " \\\\ &= " + lim + " \\dfrac{" + tp(Pn) + "}{" + xmF + "}"
-          + " \\\\ &= " + lim + " \\dfrac{\\left(" + xmF + "\\right)" + qT + "}{" + xmF + "}"
-          + " \\\\ &= " + lim + " " + qT
+        const aligned = "\\begin{aligned} " + lim + " \\dfrac{f(x) - f(" + X0 + ")}{" + xmF + "} &= " + lim + " \\dfrac{" + fExpr + mF0 + "}{" + xmF + "}"
+          + " \\\\ &= " + lim + " \\dfrac{" + tp(Pn) + "}{" + denX() + "}"
+          + " \\\\ &= " + lim + " \\dfrac{\\left(" + xmF + "\\right)" + qT + "}{" + denX() + "}"
+          + " \\\\ &= " + lim + " " + qLast
           + " \\\\ &= " + A0 + " \\end{aligned}";
         return `<p><b>Limite ${sideName}</b> :</p><div class="formula chain">${T(aligned, true)}</div>`;
       }).join("");
