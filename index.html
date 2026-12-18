@@ -825,6 +825,147 @@ html.ok #intro{display:none;}
 <div class="kb" id="kbw" role="group" aria-label="Clavier mathématique"><div class="kbn"><button type="button" data-ins="7">7</button><button type="button" data-ins="8">8</button><button type="button" data-ins="9">9</button><button type="button" data-ins="4">4</button><button type="button" data-ins="5">5</button><button type="button" data-ins="6">6</button><button type="button" data-ins="1">1</button><button type="button" data-ins="2">2</button><button type="button" data-ins="3">3</button><button type="button" data-ins="0">0</button><button type="button" data-ins=".">.</button><button type="button" data-ins="x">x</button><button type="button" class="act" data-act="clr" aria-label="Effacer tout">CLAIR</button><button type="button" class="act" data-act="del" aria-label="Supprimer le dernier caractère">SUP</button></div><div class="kbo"><button type="button" class="fn" data-ins="∛(">∛</button><button type="button" class="fn" data-ins="√(">√</button><button type="button" class="fn" data-ins="ln(">ln</button><button type="button" class="fn" data-ins="e^(">eˣ</button><button type="button" class="fn" data-ins=" " aria-label="Insérer un espace">⎵</button><button type="button" data-ins="x^2">x²</button><button type="button" data-ins="x^3">x³</button><button type="button" data-ins="^">xⁿ</button><button type="button" data-ins="(">(</button><button type="button" data-ins=")">)</button><button type="button" class="fn" data-ins="/">÷</button><button type="button" class="fn" data-ins="*">×</button><button type="button" class="fn" data-ins="-">−</button><button type="button" class="fn" data-ins="+">+</button><button type="button" data-ins="|">|x|</button></div></div>
 </section>
 
+<section class="card-x" id="sec-photo">
+<h2>📷 Analyser une photo d'exercice</h2>
+<p style="margin:0 0 10px;color:#475569;font-size:14px">Prenez en photo un exercice (ou choisissez une image) : l'application lit l'énoncé et vous aide question par question.</p>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+  <label class="btn-x" style="cursor:pointer;flex:1 1 140px;text-align:center">📸 Prendre une photo<input id="ph-cam" type="file" accept="image/*" capture="environment" style="display:none"></label>
+  <label class="btn-x" style="cursor:pointer;flex:1 1 140px;text-align:center;background:#eef2ff!important;background-image:none!important;color:#3730a3!important;box-shadow:none">🖼️ Galerie<input id="ph-gal" type="file" accept="image/*" style="display:none"></label>
+</div>
+<div id="ph-prev" style="display:none;margin:12px 0 0;text-align:center"><img id="ph-img" alt="Photo de l'exercice" style="max-width:100%;max-height:320px;border-radius:12px;border:1px solid #e2e8f0"></div>
+<div id="ph-opts" style="display:none;margin-top:12px">
+  <label for="ph-q" style="display:block;font-size:13px;color:#475569;margin-bottom:4px">Question précise (facultatif)</label>
+  <input id="ph-q" type="text" maxlength="200" placeholder="Ex. : question 2) b) seulement" style="width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:15px">
+  <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+    <button type="button" class="btn-x" id="ph-hint" style="flex:1 1 140px;background:#fef3c7!important;background-image:none!important;color:#92400e!important;box-shadow:none">💡 Indices</button>
+    <button type="button" class="btn-x" id="ph-full" style="flex:1 1 140px">✅ Correction détaillée</button>
+  </div>
+</div>
+<p id="ph-msg" role="status" style="margin:10px 0 0;font-size:14px;color:#b91c1c"></p>
+<div id="ph-out" style="display:none;margin-top:12px;padding:14px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;line-height:1.7;overflow-x:auto"></div>
+<div id="ph-study" style="display:none;margin-top:10px;text-align:center"><button type="button" class="btn-x" id="ph-go">🚀 Étudier <span id="ph-f"></span> dans l'application</button></div>
+</section>
+<script type="module">
+const FB = { apiKey:"AIzaSyCRs_4P8aTFr_BjnOZkPAcINbPpJiV8lUg", authDomain:"etude-de-fonction.firebaseapp.com", projectId:"etude-de-fonction",
+  storageBucket:"etude-de-fonction.firebasestorage.app", messagingSenderId:"182310684177", appId:"1:182310684177:web:32e4e44e956775a02bd3b0" };
+const RECAPTCHA_SITE_KEY = "6Lckf0ouAAAAADhYGnHvAIFjEtIrbv4kcJmKGHWx";
+const MODEL = "gemini-3.8-flash";
+const DAILY_LIMIT = 15;
+const V = "13.5.1", G = "https://www.gstatic.com/firebasejs/" + V + "/";
+const $ = id => document.getElementById(id);
+let img = null, model = null, lastF = "";
+
+function msg(t, ok){ $("ph-msg").style.color = ok ? "#166534" : "#b91c1c"; $("ph-msg").textContent = t || ""; }
+function esc(t){ return t.replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
+function tex(s, d){ try { return katex.renderToString(s, {displayMode:d, throwOnError:false}); } catch(e){ return esc(s); } }
+function render(md){
+  const parts = []; let k = 0;
+  md = md.replace(/\$\$([\s\S]+?)\$\$/g, (_, s) => { parts.push(tex(s.trim(), true)); return "\u0000" + (k++) + "\u0000"; })
+         .replace(/\\\[([\s\S]+?)\\\]/g, (_, s) => { parts.push(tex(s.trim(), true)); return "\u0000" + (k++) + "\u0000"; })
+         .replace(/\$([^\$\n]+?)\$/g, (_, s) => { parts.push(tex(s.trim(), false)); return "\u0000" + (k++) + "\u0000"; })
+         .replace(/\\\(([\s\S]+?)\\\)/g, (_, s) => { parts.push(tex(s.trim(), false)); return "\u0000" + (k++) + "\u0000"; });
+  let h = esc(md)
+    .replace(/^### (.*)$/gm, "<b style='display:block;margin:12px 0 4px;color:#1e293b'>$1</b>")
+    .replace(/^## (.*)$/gm, "<b style='display:block;margin:14px 0 6px;font-size:17px;color:#1e3a8a'>$1</b>")
+    .replace(/^# (.*)$/gm, "<b style='display:block;margin:14px 0 6px;font-size:17px;color:#1e3a8a'>$1</b>")
+    .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
+    .replace(/^\s*[-*] (.*)$/gm, "• $1")
+    .replace(/\n/g, "<br>");
+  return h.replace(/\u0000(\d+)\u0000/g, (_, i) => parts[+i]);
+}
+function quota(){
+  const d = new Date().toISOString().slice(0,10);
+  let q; try { q = JSON.parse(localStorage.getItem("photo_quota") || "{}"); } catch(e){ q = {}; }
+  if (q.d !== d) q = {d, n:0};
+  return q;
+}
+function shrink(file){
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => { const im = new Image(); im.onload = () => {
+        const M = 1600, s = Math.min(1, M / Math.max(im.width, im.height));
+        const c = document.createElement("canvas"); c.width = Math.round(im.width*s); c.height = Math.round(im.height*s);
+        c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+        res(c.toDataURL("image/jpeg", 0.85)); };
+      im.onerror = () => rej(new Error("Image illisible.")); im.src = r.result; };
+    r.onerror = () => rej(new Error("Image illisible.")); r.readAsDataURL(file);
+  });
+}
+async function pick(e){
+  const f = e.target.files && e.target.files[0]; e.target.value = "";
+  if (!f) return;
+  msg(""); $("ph-out").style.display = "none"; $("ph-study").style.display = "none";
+  try { img = await shrink(f); } catch(err){ msg(err.message); return; }
+  $("ph-img").src = img; $("ph-prev").style.display = ""; $("ph-opts").style.display = "";
+}
+$("ph-cam").addEventListener("change", pick);
+$("ph-gal").addEventListener("change", pick);
+
+async function getModel(){
+  if (model) return model;
+  const { initializeApp, getApps } = await import(G + "firebase-app.js");
+  const { getAI, getGenerativeModel, GoogleAIBackend } = await import(G + "firebase-ai.js");
+  const app = getApps().find(a => a.name === "photo") || initializeApp(FB, "photo");
+  if (RECAPTCHA_SITE_KEY.indexOf("__") !== 0) {
+    const { initializeAppCheck, ReCaptchaEnterpriseProvider } = await import(G + "firebase-app-check.js");
+    try { initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(RECAPTCHA_SITE_KEY), isTokenAutoRefreshEnabled: true }); } catch(e) {}
+  }
+  const ai = getAI(app, { backend: new GoogleAIBackend() });
+  model = getGenerativeModel(ai, { model: MODEL });
+  return model;
+}
+const BASE = `Tu es un professeur de mathématiques marocain, niveau 2ème année Bac (sciences). L'image contient un exercice de mathématiques.
+Règles :
+- Réponds en français, clairement, pour un élève.
+- Garde toujours les formes exactes (fractions, racines, e, ln, π) ; jamais de valeurs décimales approchées sauf si l'énoncé le demande.
+- Écris toutes les formules en LaTeX entre $...$ (ou $$...$$ pour les formules centrées).
+- Rédige les limites comme une correction d'examen : substitution, forme indéterminée, méthode, transformation, conclusion.
+- Si l'image ne contient pas d'exercice de mathématiques lisible, dis-le simplement.
+- À la toute fin, si l'exercice étudie une fonction f, ajoute une dernière ligne exactement sous la forme
+FONCTION: <expression de f(x) en notation calculatrice, ex. (x^2-1)/(x+1), sqrt(x+1), ln(x), exp(2x)>`;
+const MODES = {
+  hint: `Mode INDICES : ne donne PAS les réponses finales. Pour chaque question, donne seulement la méthode à utiliser et un ou deux indices pour que l'élève trouve lui-même.`,
+  full: `Mode CORRECTION : pour chaque question, donne une correction détaillée, étape par étape, avec la conclusion de chaque question.`
+};
+async function run(mode){
+  if (!img) { msg("Choisissez d'abord une photo."); return; }
+  if (!navigator.onLine) { msg("Connexion Internet nécessaire pour analyser la photo."); return; }
+  const q = quota(); if (q.n >= DAILY_LIMIT) { msg("Limite atteinte pour aujourd'hui (" + DAILY_LIMIT + " analyses). Réessayez demain."); return; }
+  const btns = [$("ph-hint"), $("ph-full")]; btns.forEach(b => b.disabled = true);
+  msg("⏳ Analyse en cours…", true); $("ph-out").style.display = "none"; $("ph-study").style.display = "none";
+  try {
+    const m = await getModel();
+    const extra = $("ph-q").value.trim();
+    const prompt = BASE + "\n" + MODES[mode] + (extra ? "\nL'élève demande seulement : " + extra : "");
+    const part = { inlineData: { data: img.split(",")[1], mimeType: "image/jpeg" } };
+    const r = await m.generateContent([prompt, part]);
+    let text = r.response.text() || "";
+    q.n++; localStorage.setItem("photo_quota", JSON.stringify(q));
+    const mf = text.match(/^\s*FONCTION\s*:\s*(.+)\s*$/mi);
+    text = text.replace(/^\s*FONCTION\s*:.*$/mi, "").trim();
+    $("ph-out").innerHTML = render(text); $("ph-out").style.display = "";
+    lastF = mf ? mf[1].replace(/[`$]/g, "").trim() : "";
+    if (lastF && $("expr")) { $("ph-f").textContent = "f(x) = " + lastF; $("ph-study").style.display = ""; }
+    msg("");
+  } catch(err) {
+    const t = String(err && (err.message || err));
+    msg(/app.?check|appcheck|attestation|recaptcha/i.test(t) ? "Service non autorisé : la protection App Check n'est pas encore configurée." :
+        /quota|429|RESOURCE_EXHAUSTED/i.test(t) ? "Trop de demandes pour le moment. Réessayez plus tard." :
+        /API.*not.*enabled|has not been used|PERMISSION_DENIED|403/i.test(t) ? "Le service d'analyse n'est pas encore activé (Firebase AI Logic)." :
+        "Analyse impossible. Vérifiez la connexion et réessayez.");
+    console.error(err);
+  } finally { btns.forEach(b => b.disabled = false); }
+}
+$("ph-hint").addEventListener("click", () => run("hint"));
+$("ph-full").addEventListener("click", () => run("full"));
+$("ph-go").addEventListener("click", () => {
+  const e = $("expr"); if (!e || !lastF) return;
+  e.value = lastF; e.dispatchEvent(new Event("input", {bubbles:true}));
+  const g = $("go"); if (g) g.click();
+  setTimeout(() => { const o = $("out"); if (o) o.scrollIntoView({behavior:"smooth"}); }, 400);
+});
+</script>
+
 <div id="out" role="region" aria-label="Résultats de l'étude"></div>
 <section class="card-x" id="sec-reciproque"><h2>9️⃣ Étude de fonction réciproque</h2><iframe id="rc-frame" title="Fonction réciproque" scrolling="no" style="width:100%;border:0;height:1200px;display:block" sandbox="allow-scripts allow-same-origin allow-forms" srcdoc="&lt;!DOCTYPE html&gt;
 &lt;html lang=&quot;fr&quot;&gt;
