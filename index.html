@@ -3201,7 +3201,14 @@ function rcApplyS1() {
   const s2 = $(&quot;s2&quot;);
   if (!s2.innerHTML.trim() || /class=&quot;err&quot;/.test(s2.innerHTML)) s2.innerHTML = &quot;&lt;p&gt;Pour cette fonction, l&#x27;expression explicite de f⁻¹(x) n&#x27;est pas calculée : on retient seulement que f⁻¹ existe et qu&#x27;elle est définie sur J = f(I).&lt;/p&gt;&quot;;
 }
-function run() { run0(); rcApplyS1(); }
+function rcNormIv() {
+  const el = $(&quot;iv&quot;); if (!el) return;
+  let v = String(el.value || &quot;&quot;).trim().replace(/^[IiJj]\s*=\s*/, &quot;&quot;);
+  if (v.indexOf(&quot;;&quot;) &lt; 0 &amp;&amp; (v.match(/,/g) || []).length === 1) v = v.replace(&quot;,&quot;, &quot; ; &quot;);
+  v = v.replace(/^\(/, &quot;]&quot;).replace(/\)$/, &quot;[&quot;);
+  if (v !== el.value) el.value = v;
+}
+function run() { rcNormIv(); run0(); rcApplyS1(); }
 function run0() {
   [&quot;s1&quot;, &quot;s2&quot;, &quot;s3&quot;].forEach(id =&gt; $(id).innerHTML = &quot;&quot;);
   try {
