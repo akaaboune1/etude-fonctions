@@ -42,6 +42,24 @@ tr.blk td{background:#fef2f2;color:#991b1b}
 a.tel{color:#4f46e5;text-decoration:none}
 .empty{text-align:center;color:#64748b;padding:30px}
 .hidden{display:none}
+@media (max-width:700px){
+  header h1{font-size:16px}
+  header .ghost{padding:8px 10px;font-size:13px}
+  main{padding:12px}
+  .stat{flex:1 1 0;padding:8px 10px}
+  .bar select{flex:1 1 140px}
+  thead{display:none}
+  table,tbody,tr,td{display:block;width:100%}
+  tr{position:relative;padding:12px 14px;border-bottom:1px solid #e2e8f0}
+  td{border:0;padding:2px 0;white-space:normal}
+  td.nm{font-size:16px;font-weight:600;padding-right:70px}
+  td.st{position:absolute;top:12px;right:12px;width:auto}
+  td[data-l]::before{content:attr(data-l) " : ";color:#64748b;font-size:13px}
+  td.act{padding-top:8px}
+  td.act button{padding:8px 12px;font-size:13px}
+  tr.blk{background:#fef2f2}
+  tr.blk td{background:transparent}
+}
 </style>
 </head>
 <body>
@@ -72,7 +90,7 @@ a.tel{color:#4f46e5;text-decoration:none}
       <div class="stat"><b id="s-blk">0</b>Bloqués</div>
     </div>
     <div class="bar">
-      <input id="q" type="search" placeholder="Rechercher : nom, prénom, téléphone, classe…">
+      <input id="q" type="search" placeholder="Rechercher : nom, téléphone, classe…">
       <select id="fc"><option value="">Toutes les classes</option></select>
       <button class="btn" id="refresh">Actualiser</button>
       <button class="btn green" id="xls">Exporter en Excel</button>
@@ -80,8 +98,8 @@ a.tel{color:#4f46e5;text-decoration:none}
     <div class="card" style="padding:0">
       <div class="wrap">
         <table>
-          <thead><tr><th>Nom</th><th>Prénom</th><th>Téléphone</th><th>Classe</th><th>Code</th><th>Date</th><th>Statut</th><th>Actions</th></tr></thead>
-          <tbody id="tb"><tr><td colspan="8" class="empty">Chargement…</td></tr></tbody>
+          <thead><tr><th>Nom complet</th><th>Téléphone</th><th>Classe</th><th>Date</th><th>Statut</th><th>Actions</th></tr></thead>
+          <tbody id="tb"><tr><td colspan="6" class="empty">Chargement…</td></tr></tbody>
         </table>
       </div>
     </div>
@@ -99,6 +117,7 @@ var $ = function(id){ return document.getElementById(id); };
 var rows = [], blocked = {};
 
 function esc(t){ return String(t == null ? "" : t).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; }); }
+function full(r){ return (r.nom + (r.prenom && r.prenom !== "-" ? " " + r.prenom : "")).trim(); }
 function sess(){ try { return JSON.parse(sessionStorage.getItem("adm") || "null"); } catch(e){ return null; } }
 
 async function token(){
@@ -125,7 +144,7 @@ function val(f){ if (!f) return ""; return f.stringValue != null ? f.stringValue
 
 async function load(){
   $("perr").textContent = "";
-  $("tb").innerHTML = '<tr><td colspan="8" class="empty">Chargement…</td></tr>';
+  $("tb").innerHTML = '<tr><td colspan="6" class="empty">Chargement…</td></tr>';
   try {
     rows = []; blocked = {};
     var page = "";
@@ -168,16 +187,15 @@ function render(){
   $("s-mois").textContent = rows.filter(function(r){ return (r.date || "").slice(0, 7) === ym; }).length;
   $("s-blk").textContent = rows.filter(function(r){ return blocked[r.id]; }).length;
   var v = visible();
-  if (!v.length) { $("tb").innerHTML = '<tr><td colspan="8" class="empty">Aucun élève trouvé.</td></tr>'; return; }
+  if (!v.length) { $("tb").innerHTML = '<tr><td colspan="6" class="empty">Aucun élève trouvé.</td></tr>'; return; }
   $("tb").innerHTML = v.map(function(r){
     var bl = !!blocked[r.id];
     return '<tr class="' + (bl ? "blk" : "") + '">' +
-      '<td>' + esc(r.nom) + '</td><td>' + esc(r.prenom) + '</td>' +
-      '<td><a class="tel" href="tel:' + esc(r.tel) + '">' + esc(r.tel) + '</a></td>' +
-      '<td>' + esc(r.classe) + '</td>' +
-      '<td><span class="tag ' + (r.type === "professeur" ? "prof" : "") + '">' + esc(r.code) + (r.type === "professeur" ? " · prof" : "") + '</span></td>' +
-      '<td>' + esc(fmtDate(r.date)) + '</td>' +
-      '<td>' + (bl ? '<span class="tag ko">Bloqué</span>' : '<span class="tag">Actif</span>') + '</td>' +
+      '<td class="nm">' + esc(full(r)) + '</td>' +
+      '<td data-l="Tél."><a class="tel" href="tel:' + esc(r.tel) + '">' + esc(r.tel) + '</a></td>' +
+      '<td data-l="Classe">' + esc(r.classe) + '</td>' +
+      '<td data-l="Inscrit le">' + esc(fmtDate(r.date)) + '</td>' +
+      '<td class="st">' + (bl ? '<span class="tag ko">Bloqué</span>' : '<span class="tag">Actif</span>') + '</td>' +
       '<td class="act">' + (bl ? '<button class="b-unblock" data-a="unblock" data-id="' + esc(r.id) + '">Débloquer</button>'
                                : '<button class="b-block" data-a="block" data-id="' + esc(r.id) + '">Bloquer</button>') +
       '<button class="b-del" data-a="del" data-id="' + esc(r.id) + '">Supprimer</button></td></tr>';
@@ -186,7 +204,7 @@ function render(){
 $("tb").addEventListener("click", async function(e){
   var b = e.target.closest("button[data-a]"); if (!b) return;
   var id = b.dataset.id, a = b.dataset.a, r = rows.find(function(x){ return x.id === id; });
-  var who = r ? (r.prenom + " " + r.nom) : id;
+  var who = r ? full(r) : id;
   try {
     if (a === "block") {
       if (!confirm("Bloquer " + who + " ? L'application se fermera sur son téléphone.")) return;
@@ -208,12 +226,12 @@ $("fc").addEventListener("change", render);
 $("refresh").addEventListener("click", load);
 $("xls").addEventListener("click", function(){
   var v = visible();
-  var data = v.map(function(r){ return {"Nom": r.nom, "Prénom": r.prenom, "Téléphone": r.tel, "Classe": r.classe,
+  var data = v.map(function(r){ return {"Nom complet": full(r), "Téléphone": r.tel, "Classe": r.classe,
     "Code": r.code, "Type": r.type === "professeur" ? "Professeur" : "Mois", "Date d'inscription": fmtDate(r.date),
     "Statut": blocked[r.id] ? "Bloqué" : "Actif"}; });
   if (window.XLSX) {
     var ws = XLSX.utils.json_to_sheet(data), wb = XLSX.utils.book_new();
-    ws["!cols"] = [{wch:16},{wch:16},{wch:14},{wch:14},{wch:9},{wch:11},{wch:18},{wch:9}];
+    ws["!cols"] = [{wch:28},{wch:14},{wch:14},{wch:9},{wch:11},{wch:18},{wch:9}];
     XLSX.utils.book_append_sheet(wb, ws, "Élèves");
     XLSX.writeFile(wb, "eleves_etude_fonctions_" + new Date().toISOString().slice(0, 10) + ".xlsx");
   } else {
@@ -228,7 +246,11 @@ function showPanel(on){
   $("login").classList.toggle("hidden", on); $("panel").classList.toggle("hidden", !on); $("logout").classList.toggle("hidden", !on);
   if (on) load();
 }
-function logout(){ sessionStorage.removeItem("adm"); showPanel(false); }
+function logout(){
+  sessionStorage.removeItem("adm");
+  try { var ac = JSON.parse(localStorage.getItem("etude_acces") || "null"); if (ac && ac.prof) localStorage.removeItem("etude_acces"); } catch(_) {}
+  location.href = "./";
+}
 $("logout").addEventListener("click", logout);
 $("lf").addEventListener("submit", async function(e){
   e.preventDefault(); $("lerr").textContent = ""; $("lb").disabled = true;
