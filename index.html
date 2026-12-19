@@ -2694,7 +2694,11 @@ function detectPow(raw) {
   return L.a.n === 0 ? null : { n, L };
 }
 function powInvN(st) {
-  return &quot;\\dfrac{\\sqrt[&quot; + st.n + &quot;]{x}&quot; + (st.b.n === 0 ? &quot;&quot; : (st.b.n &lt; 0 ? &quot; + &quot; : &quot; - &quot;) + tAbs(st.b)) + &quot;}{&quot; + tN(st.a) + &quot;}&quot;;
+  const num = &quot;\\sqrt[&quot; + st.n + &quot;]{x}&quot; + (st.b.n === 0 ? &quot;&quot; : (st.b.n &lt; 0 ? &quot; + &quot; : &quot; - &quot;) + tAbs(st.b));
+  const aT = tN(st.a);
+  if (aT === &quot;1&quot;) return num;
+  if (aT === &quot;-1&quot;) return st.b.n === 0 ? &quot;-&quot; + num : &quot;-\\left(&quot; + num + &quot;\\right)&quot;;
+  return &quot;\\dfrac{&quot; + num + &quot;}{&quot; + aT + &quot;}&quot;;
 }
 function powSetup(F) {
   const n = F.n, a = F.L.a, b = F.L.b;
@@ -2745,12 +2749,13 @@ function powS2(st) {
   const yIn = tPoly(R(0), st.a, st.b, &quot;y&quot;);
   const L = [
     &quot;f^{-1}(x)=y &amp;\\iff f(y)=x&quot;,
-    &quot;&amp;\\iff (&quot; + yIn + &quot;)^{&quot; + st.n + &quot;} = x&quot;,
-    &quot;&amp;\\iff &quot; + yIn + &quot; = \\sqrt[&quot; + st.n + &quot;]{x} \\quad (\\text{racine réelle unique car } n \\text{ impair})&quot;,
-    &quot;&amp;\\iff y = &quot; + powInvN(st)
+    &quot;&amp;\\iff &quot; + pwT(yIn, st.n) + &quot; = x&quot;,
+    &quot;&amp;\\iff &quot; + yIn + &quot; = \\sqrt[&quot; + st.n + &quot;]{x}&quot;
   ];
+  if (yIn !== &quot;y&quot;) L.push(&quot;&amp;\\iff y = &quot; + powInvN(st));
   let h = `&lt;p&gt;${M(&quot;f^{-1}(x)=y \\iff f(y)=x&quot;)}&lt;/p&gt;&lt;p&gt;avec ${M(&quot;x \\in J&quot;)} et ${M(&quot;y \\in I&quot;)}.&lt;/p&gt;`;
   h += `&lt;div class=&quot;step&quot;&gt;${al(L)}&lt;/div&gt;`;
+  h += `&lt;p&gt;(${M(&quot;n = &quot; + st.n)} est impair : tout réel ${M(&quot;x&quot;)} admet une racine ${st.n === 3 ? &quot;cubique&quot; : st.n + &quot;-ième&quot;} réelle unique.)&lt;/p&gt;`;
   h += `&lt;div class=&quot;step&quot;&gt;${M(&quot;\\boxed{f^{-1}(x)=&quot; + powInvN(st) + &quot;}&quot;, true)}&lt;/div&gt;`;
   return h;
 }
@@ -3206,6 +3211,7 @@ function rcNormIv() {
   let v = String(el.value || &quot;&quot;).trim().replace(/^[IiJj]\s*=\s*/, &quot;&quot;);
   if (v.indexOf(&quot;;&quot;) &lt; 0 &amp;&amp; (v.match(/,/g) || []).length === 1) v = v.replace(&quot;,&quot;, &quot; ; &quot;);
   v = v.replace(/^\(/, &quot;]&quot;).replace(/\)$/, &quot;[&quot;);
+  if (/^(ℝ|R|IR)$/i.test(v)) v = &quot;]-∞ ; +∞[&quot;;
   if (v !== el.value) el.value = v;
 }
 function run() { rcNormIv(); run0(); rcApplyS1(); }
@@ -3607,7 +3613,7 @@ document.getElementById("prof-out").addEventListener("click",function(e){e.preve
       log: ["Dérivée du logarithme", "\\left(\\ln u\\right)' = \\dfrac{u'}{u}"],
       expo: ["Dérivée de l'exponentielle", "\\left(e^{u}\\right)' = u'e^{u}"]
   };
-  const ruleP = k => `<p class="rule"><b>${RULES[k][0]}</b> : ${T(RULES[k][1])}</p>`;
+  const ruleP = k => "";
   const x0Section = x0def => `<section class="card-x" id="sec-der"><h2>📍 Dérivabilité en un point</h2>
       <div class="row"><div class="field"><label for="x0in">${T("x_0 =")}</label><input id="x0in" type="text" value="${fmt(x0def).replace("−", "-")}" inputmode="decimal" aria-label="Valeur de x0"></div>
         <div class="field"><label for="x0side">Étude</label><select id="x0side"><option value="c">en x₀</option><option value="d">à droite de x₀</option><option value="g">à gauche de x₀</option></select></div>
@@ -6171,7 +6177,7 @@ document.getElementById("prof-out").addEventListener("click",function(e){e.preve
     }).join("");
     let html = `<section class="card-x"><h2>${nextKey()} Ensemble de définition</h2>
       <div class="formula">${T("D_f = " + domT)}</div>
-      ${more(`${domTable}<p>Ici :</p><div class="formula">${T(condLine, true)}</div>
+      ${more(`<div class="formula">${T(condLine, true)}</div>
         ${C.length ? `<p>On résout chaque condition :</p><ul class="brl nomk">${solveLines}</ul><p>On prend l'intersection : ${T("D_f = " + domT)}.</p>` : `<p>Aucune condition : ${T("f")} est définie sur ${T("\\mathbb{R}")}.</p>`}`)}
     </section>`;
 
@@ -6790,7 +6796,7 @@ document.getElementById("prof-out").addEventListener("click",function(e){e.preve
     html += `<section class="card-x"><h2>${nextKey()} Dérivée et son signe</h2>
       ${fpFin && fpFin.chain ? `<div class="formula chain">${T("\\begin{aligned} f'(x) &= " + fpFin.chain.join(" \\\\ &= ") + "\\end{aligned}", true)}</div>` : `<div class="formula">${T("f'(x) = " + fpShow, true)}</div>`}
       ${finHint || posHint}${zeroLine}${zeroExp}${signLine}
-      ${more(`<p>Or, ${T("f")} est dérivable sur ${corn.length ? T("D_f \\setminus \\{" + corn.map(c => tx(c)).join(" ; ") + "\\}") : "l'intérieur de " + T("D_f")}, car ${T("f(x) = " + fT)} est formée de fonctions dérivables (somme, produit, quotient et composée) sur leur domaine. On applique les formules du cours :</p>${explainG(tree, 0)}
+      ${more(`<p>Or, ${T("f")} est dérivable sur ${corn.length ? T("D_f \\setminus \\{" + corn.map(c => tx(c)).join(" ; ") + "\\}") : "l'intérieur de " + T("D_f")}, car ${T("f(x) = " + fT)} est formée de fonctions dérivables (somme, produit, quotient et composée) sur leur domaine. On calcule :</p>${explainG(tree, 0)}
         <p>Donc :</p><div class="formula">${T("f'(x) = " + fpT, true)}</div>${fpFin && fpFin.changed ? `<p>On réduit au même dénominateur :</p><div class="formula">${T("f'(x) = " + fpFin.tex, true)}</div>` : ""}`)}
     </section>`;
 
@@ -6881,7 +6887,7 @@ document.getElementById("prof-out").addEventListener("click",function(e){e.preve
     /* ---------- 6. dérivée seconde ---------- */
     html += `<section class="card-x"><h2>${nextKey()} Dérivée seconde</h2>
       <div class="formula">${T("f''(x) = " + fppT, true)}</div>
-      ${more(`<p>${T("f''")} est la dérivée de ${T("f'(x) = " + fpT)}. On applique les formules du cours :</p>${explainG(fpTree, 0)}<p>On a :</p><div class="formula">${T("f''(x) = " + fppT, true)}</div>`)}
+      ${more(`<p>${T("f''")} est la dérivée de ${T("f'(x) = " + fpT)}. On calcule :</p>${explainG(fpTree, 0)}<p>On a :</p><div class="formula">${T("f''(x) = " + fppT, true)}</div>`)}
     </section>`;
 
     /* ---------- 7. convexité ---------- */
@@ -7511,7 +7517,7 @@ document.getElementById("prof-out").addEventListener("click",function(e){e.preve
     html += `<section class="card-x"><h2>${nextKey()} Ensemble de définition</h2>
       <div class="formula">${T("D_f = " + texDom)}</div>
       ${isPolyIn ? `<p>${T("f")} est une fonction polynôme, donc définie sur ${T("\\mathbb{R}")}.</p>` : `<p>${T("f")} est définie si et seulement si ${dens.length > 1 ? "chaque dénominateur est" : "le dénominateur est"} différent de ${T("0")}.</p>`}
-      ${more(`${domTable}
+      ${more(`${isPolyIn ? "" : `<div class="formula">${T("D_f = \\{ x \\in \\mathbb{R} \\,/\\, " + condT + " \\}", true)}</div>`}
         ${isPolyIn ? `<p>Un polynôme est défini pour tout réel ${T("x")}.</p>` : `${domSolve}
         <p>${domAll.length > 1 ? "Ces valeurs sont exclues, donc " : domAll.length ? "Cette valeur est exclue, donc " : "Aucune valeur n'est exclue, donc "}${T("D_f = " + texDom)}.</p>
         ${holes.length ? `<p class="legend">Attention : on cherche ${T("D_f")} sur l'expression de départ, avant toute simplification. Même si la fraction se simplifie, ${holes.map(h => T(tx(h))).join(", ")} reste${holes.length > 1 ? "nt" : ""} exclue${holes.length > 1 ? "s" : ""}.</p>` : ""}`}`)}
@@ -7841,15 +7847,25 @@ document.getElementById("prof-out").addEventListener("click",function(e){e.preve
       }
       return "";
     }
-    const ruleDetail = `<p>${T("f")} est dérivable sur ${T("D_f")}. On reconnaît la forme de ${T("f(x) = " + nodeTex(tree, 0))} et on applique les formules du cours :</p>${explainD(tree, 0)}`;
+    const ruleDetail = `<p>${T("f")} est dérivable sur ${T("D_f")}. On reconnaît la forme de ${T("f(x) = " + nodeTex(tree, 0))} et on calcule sa dérivée :</p>${explainD(tree, 0)}`;
 
+    const polyChain = (P, lhs) => {
+      P = trim(P.slice());
+      const xp = i => i === 1 ? "x" : "x^{" + i + "}";
+      const ts = []; for (let i = deg(P); i >= 0; i--) if (Math.abs(P[i]) > EPS) ts.push(i);
+      const join = f => ts.map((i, k) => { const c = P[i], a = Math.abs(c); const body = f(i, a); return (k === 0 ? (c < 0 ? "-" : "") : (c < 0 ? " - " : " + ")) + body; }).join("");
+      const l1 = "\\left(" + tp(P) + "\\right)'";
+      const l2 = join((i, a) => i === 0 ? "\\left(" + tx(a) + "\\right)'" : (Math.abs(a - 1) < EPS ? "" : tx(a)) + "\\left(" + xp(i) + "\\right)'");
+      const l3 = join((i, a) => i === 0 ? "0" : i === 1 ? (Math.abs(a - 1) < EPS ? "1" : tx(a) + " \\times 1") : (Math.abs(a - 1) < EPS ? i + xp(i - 1) : tx(a) + " \\times " + i + xp(i - 1)));
+      const l4 = tp(pder(P));
+      const L = [l1, l2, l3, l4].filter((t, k, A) => k === 0 || t.replace(/\\left|\\right|\s/g, "") !== A[k - 1].replace(/\\left|\\right|\s/g, ""));
+      return "\\begin{aligned} " + lhs + " &= " + L.join(" \\\\ &= ") + " \\end{aligned}";
+    };
     let detail;
     if (isPoly && isSimpleSum(tree)){
       const terms = []; for (let i = deg(Pn); i >= 1; i--) if (Math.abs(Pn[i]) > EPS) terms.push(i);
-      detail = `<p>${T("f")} est une fonction polynôme, donc dérivable sur ${T("\\mathbb{R}")}. On utilise ${ruleP("somme")}${ruleP("ku")}${ruleP("xn")}<p>On dérive terme à terme :</p>
-        <ul>${terms.map(i => `<li>${T("\\left(" + mono(Pn[i], i) + "\\right)' = " + mono(Pn[i] * i, i - 1))}</li>`).join("")}${Math.abs(Pn[0]) > EPS ? `<li>${T("\\left(" + tn(Pn[0]) + "\\right)' = 0")} (constante)</li>` : ""}</ul>
-        <p>On a :</p>
-        <div class="formula">${T("f'(x) = " + tp(pder(Pn)), true)}</div>`;
+      detail = `<p>${T("f")} est une fonction polynôme, donc dérivable sur ${T("\\mathbb{R}")}, et pour tout ${T("x \\in \\mathbb{R}")} :</p>
+        <div class="formula chain">${T(polyChain(Pn, "f'(x)"), true)}</div>`;
     } else {
       detail = ruleDetail + `<p>On a :</p>
         <div class="formula">${T("f'(x) = " + fpx, true)}</div>`;
@@ -8001,12 +8017,11 @@ document.getElementById("prof-out").addEventListener("click",function(e){e.preve
     if (isPoly){
       const Q = pder(Pn);
       const terms = []; for (let i = deg(Q); i >= 1; i--) if (Math.abs(Q[i]) > EPS) terms.push(i);
-      secondDetail = `<p>${T("f''")} est la dérivée de ${T("f'(x) = " + tp(Q))}, qui est un polynôme. On utilise ${ruleP("somme")}${ruleP("ku")}${ruleP("xn")}<p>On dérive terme à terme :</p>
-        <ul>${terms.map(i => `<li>${T("\\left(" + mono(Q[i], i) + "\\right)' = " + mono(Q[i] * i, i - 1))}</li>`).join("")}${Math.abs(Q[0]) > EPS ? `<li>${T("\\left(" + tn(Q[0]) + "\\right)' = 0")} (constante)</li>` : ""}</ul>
-        <p>On a :</p><div class="formula">${T("f''(x) = " + fppx, true)}</div>`;
+      secondDetail = `<p>${T("f'")} est une fonction polynôme, donc dérivable sur ${T("\\mathbb{R}")}, et pour tout ${T("x \\in \\mathbb{R}")} :</p>
+        <div class="formula chain">${T(polyChain(Q, "f''(x)"), true)}</div>`;
     } else {
       const fpNode = {t:"div", a: polyNode(M), b: {t:"pow", a: polyNode(D), e: {t:"num", v: 2}}};
-      secondDetail = `<p>${T("f''")} est la dérivée de ${T("f'(x) = " + nodeTex(fpNode, 0))}. On applique les formules du cours :</p>${explainD(fpNode, 0)}
+      secondDetail = `<p>${T("f''")} est la dérivée de ${T("f'(x) = " + nodeTex(fpNode, 0))}. On calcule :</p>${explainD(fpNode, 0)}
         <p>On a :</p><div class="formula">${T("f''(x) = " + fppx, true)}</div>`;
     }
     html += `<section class="card-x"><h2>${nextKey()} Dérivée seconde</h2>
@@ -8374,7 +8389,12 @@ document.getElementById("prof-out").addEventListener("click",function(e){e.preve
       if (!NEG && POS) xa1 -= 0.4;   // O à l'extrême gauche
       else { const px = 0.05 * (xb1 - xa1); xa1 -= px; xb1 += px; }
       { var vmp = window.studyMirror ? window.studyMirror() : []; var vxa = -5, vxb = 5, vya = -7, vyb = 7; var vcap = 20; if (!NEG && POS) vxa = 0; if (NEG && !POS) vxb = 0;
-        vmp.forEach(function(p){ [[p[0], p[1]], [p[1], p[0]]].forEach(function(q){ var x = q[0], y = q[1]; if (!Number.isFinite(x) || !Number.isFinite(y) || Math.abs(x) > vcap || Math.abs(y) > vcap) return; if (x < vxa) vxa = x; if (x > vxb) vxb = x; if (y < vya) vya = y; if (y > vyb) vyb = y; }); });
+        var bxa = vxa, bxb = vxb, bya = vya, byb = vyb;
+        var ext = function(x, y){ if (!Number.isFinite(x) || !Number.isFinite(y)) return; if (x < vxa) vxa = x; if (x > vxb) vxb = x; if (y < vya) vya = y; if (y > vyb) vyb = y; };
+        var big = vmp.some(function(p){ return !Number.isFinite(p[0]) || !Number.isFinite(p[1]) || Math.abs(p[0]) > vcap || Math.abs(p[1]) > vcap; });
+        var inB = function(x, y){ return x >= bxa && x <= bxb && y >= bya && y <= byb; };
+        if (!big) vmp.forEach(function(p){ ext(p[0], p[1]); ext(p[1], p[0]); });
+        else if (!vmp.some(function(p){ return inB(p[0], p[1]); })) vmp.forEach(function(p){ if (Math.abs(p[0]) <= 8 && Math.abs(p[1]) <= 8) ext(p[0], p[1]); });
         return { xa: vxa, xb: vxb, ya: vya, yb: vyb, left: !NEG && POS }; }
     };
     const OV = optView();
@@ -8928,7 +8948,8 @@ document.getElementById("prof-out").addEventListener("click",function(e){e.preve
 .ct td.cvx .cl,.ct td.ccv .cl{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-size:1.1em;display:block}
 .ct td.cvx,.ct td.ccv{min-width:130px!important}
 /* tableaux d'étude : fond blanc et écriture noire */
-#out .vt2wrap,#out .vt2,#out .vt2 th,#out .vt2 td,#out .ct,#out .ct th,#out .ct td,#out .vt,#out .vt th,#out .vt td,#out .ptab,#out .ptab .pr>div,#out .ptab .ph,#out .ptab .px,#out .zt,#out .zt th,#out .zt td,#out .dtab,#out .dtab th,#out .dtab td,#out .katex,#out .katex-html{background:#fff!important;color:#000!important}
+#out .vt2wrap,#out .vt2,#out .vt2 th,#out .vt2 td,#out .ct,#out .ct th,#out .ct td,#out .vt,#out .vt th,#out .vt td,#out .ptab,#out .ptab .pr>div,#out .ptab .ph,#out .ptab .px,#out .zt,#out .zt th,#out .zt td,#out .dtab,#out .dtab th,#out .dtab td,#out table .katex,#out table .katex-html{background:#fff!important;color:#000!important}
+#out .katex,#out .katex-html{color:#000!important}
 #out .vt2 .sl,#out .ct .cl,#out .vt2 .pos,#out .vt2 .neg,#out .vt2 .pt,#out .ct td.sp,#out .ct td.sm,#out .ptab .pos,#out .ptab .neg,#out .ptab .root,#out .ptab .pc,#out .ptab .ps{color:#000!important;background:transparent!important}
 #out .vt2 th,#out .ct th,#out .vt th{background:#fff!important;color:#000!important}
 #out .ptab .px{background:#fff!important;color:#000!important}
